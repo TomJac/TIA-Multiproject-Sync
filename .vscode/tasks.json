@@ -1,0 +1,39 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "${workspaceFolder}/TiaSync.sln", "-c", "Debug", "/property:GenerateFullPaths=true", "/consoleloggerparameters:NoSummary"],
+      "problemMatcher": "$msCompile",
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "build (ohne Exporter)",
+      "detail": "Für Rechner ohne TIA Portal: baut nur Core, CLI und Tests.",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "${workspaceFolder}/tests/TiaSync.Core.Tests", "/property:GenerateFullPaths=true", "/consoleloggerparameters:NoSummary"],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "test",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["test", "${workspaceFolder}/tests/TiaSync.Core.Tests"],
+      "problemMatcher": "$msCompile",
+      "group": { "kind": "test", "isDefault": true }
+    },
+    {
+      "label": "Beispiel-Vergleich",
+      "detail": "Vergleicht samples/Master mit den Beispiel-Anlagen und schreibt bericht.xlsx",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["run", "--project", "${workspaceFolder}/src/TiaSync.Cli", "--", "compare",
+               "--master", "${workspaceFolder}/samples/Master", "--targets-dir", "${workspaceFolder}/samples",
+               "--out", "${workspaceFolder}/bericht.xlsx"],
+      "problemMatcher": []
+    }
+  ]
+}

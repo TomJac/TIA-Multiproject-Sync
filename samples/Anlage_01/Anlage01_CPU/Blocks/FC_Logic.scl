@@ -1,0 +1,16 @@
+FUNCTION "FC_Logic" : Void
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT 
+      level : Int;
+   END_VAR
+
+   VAR_OUTPUT 
+      alarm : Bool;
+   END_VAR
+
+
+BEGIN
+	#alarm := #level > 90;
+END_FUNCTION
+

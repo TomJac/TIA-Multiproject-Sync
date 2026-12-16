@@ -1,0 +1,14 @@
+DATA_BLOCK "DB_Parameter"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+NON_RETAIN
+   VAR 
+      speed : Int := 1450;   // Sollwert Drehzahl
+      ramp : Time := T#2S;
+   END_VAR
+
+
+BEGIN
+
+END_DATA_BLOCK
+

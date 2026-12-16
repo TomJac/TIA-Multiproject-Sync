@@ -1,0 +1,100 @@
+{
+  "FormatVersion": 1,
+  "ProjectPath": "C:\\\\TIA\\\\Anlage_02.ap20",
+  "ProjectName": "Anlage_02",
+  "TiaVersion": "V20",
+  "ExporterVersion": "beispiel",
+  "ExportedAtUtc": "2026-12-16T00:00:00Z",
+  "Plcs": [
+    {
+      "Name": "Anlage02_CPU",
+      "Folder": "Anlage02_CPU",
+      "Objects": [
+        {
+          "Kind": "Block",
+          "Name": "FB_Motor",
+          "GroupPath": "Antriebe",
+          "TypeName": "FB",
+          "Number": 1,
+          "Language": "SCL",
+          "IsConsistent": true,
+          "IsKnowHowProtected": false,
+          "SourceFile": "Blocks/Antriebe/FB_Motor.scl",
+          "XmlFile": null,
+          "ExportMs": 0
+        },
+        {
+          "Kind": "Block",
+          "Name": "FC_Logic",
+          "GroupPath": "",
+          "TypeName": "FC",
+          "Number": 1,
+          "Language": "SCL",
+          "IsConsistent": true,
+          "IsKnowHowProtected": false,
+          "SourceFile": "Blocks/FC_Logic.scl",
+          "XmlFile": null,
+          "ExportMs": 0
+        },
+        {
+          "Kind": "DataBlock",
+          "Name": "DB_Parameter",
+          "GroupPath": "",
+          "TypeName": "GlobalDB",
+          "Number": 10,
+          "Language": "DB",
+          "IsConsistent": true,
+          "IsKnowHowProtected": false,
+          "SourceFile": "Blocks/DB_Parameter.db",
+          "XmlFile": null,
+          "ExportMs": 0
+        },
+        {
+          "Kind": "Udt",
+          "Name": "UDT_Motor",
+          "GroupPath": "",
+          "TypeName": "UDT",
+          "Number": null,
+          "Language": null,
+          "IsConsistent": true,
+          "IsKnowHowProtected": false,
+          "SourceFile": "Types/UDT_Motor.udt",
+          "XmlFile": null,
+          "ExportMs": 0
+        },
+        {
+          "Kind": "TagTable",
+          "Name": "Motoren",
+          "GroupPath": "",
+          "TypeName": "TagTable",
+          "Number": null,
+          "Language": null,
+          "IsConsistent": true,
+          "IsKnowHowProtected": false,
+          "SourceFile": null,
+          "XmlFile": "Tags/Motoren.xml",
+          "ExportMs": 0
+        },
+        {
+          "Kind": "Block",
+          "Name": "FC_Neu",
+          "GroupPath": "",
+          "TypeName": "FC",
+          "Number": 2,
+          "Language": "SCL",
+          "IsConsistent": true,
+          "IsKnowHowProtected": false,
+          "SourceFile": "Blocks/FC_Neu.scl",
+          "XmlFile": null,
+          "ExportMs": 0
+        }
+      ]
+    }
+  ],
+  "Timings": {
+    "OpenMs": 0,
+    "CompileMs": 0,
+    "ExportMs": 0,
+    "TotalMs": 0
+  }
+}

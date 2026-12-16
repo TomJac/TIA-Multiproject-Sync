@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Exporter für TIA Portal V20 über die Openness API.
+    Läuft nur unter Windows auf einem Rechner mit installiertem TIA Portal V20 (inkl. Openness).
+    Siemens.Engineering.dll wird NICHT mitkopiert, sondern zur Laufzeit aus der TIA-Installation geladen.
+    Abweichender Installationsort: dotnet build /p:TiaPortalDir="D:\Siemens\Portal V20"
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <AssemblyName>TiaSync.Exporter.V20</AssemblyName>
+    <RootNamespace>TiaSync.Exporter</RootNamespace>
+    <TiaPortalDir Condition="'$(TiaPortalDir)' == ''">C:\Program Files\Siemens\Automation\Portal V20</TiaPortalDir>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <TiaEngineeringDll Condition="Exists('$(TiaPortalDir)\PublicAPI\V20\net48\Siemens.Engineering.dll')">$(TiaPortalDir)\PublicAPI\V20\net48\Siemens.Engineering.dll</TiaEngineeringDll>
+    <TiaEngineeringDll Condition="'$(TiaEngineeringDll)' == ''">$(TiaPortalDir)\PublicAPI\V20\Siemens.Engineering.dll</TiaEngineeringDll>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Siemens.Engineering">
+      <HintPath>$(TiaEngineeringDll)</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TiaSync.Core\TiaSync.Core.csproj" />
+  </ItemGroup>
+
+  <Target Name="CheckSiemensEngineering" BeforeTargets="ResolveAssemblyReferences" Condition="!Exists('$(TiaEngineeringDll)')">
+    <Error Text="Siemens.Engineering.dll nicht gefunden: '$(TiaEngineeringDll)'. TIA Portal V20 mit Openness installieren oder den Pfad mit /p:TiaPortalDir=... angeben." />
+  </Target>
+
+</Project>

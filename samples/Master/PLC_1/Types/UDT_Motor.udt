@@ -1,0 +1,9 @@
+TYPE "UDT_Motor"
+VERSION : 0.1
+   STRUCT
+      running : Bool;
+      current : Real;
+   END_STRUCT;
+
+END_TYPE
+

@@ -1,0 +1,42 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Exporter V20 (Projekt exportieren)",
+      "type": "clr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/TiaSync.Exporter.V20/bin/Debug/net48/TiaSync.Exporter.V20.exe",
+      "args": ["--project", "${input:projectPath}", "--out", "${input:exportDir}"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    },
+    {
+      "name": "Vergleich (Beispieldaten)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build (ohne Exporter)",
+      "program": "${workspaceFolder}/src/TiaSync.Cli/bin/Debug/net8.0/tiasync.dll",
+      "args": ["compare", "--master", "${workspaceFolder}/samples/Master", "--targets-dir", "${workspaceFolder}/samples", "--out", "${workspaceFolder}/bericht.xlsx"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Vergleich (eigene Exporte)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build (ohne Exporter)",
+      "program": "${workspaceFolder}/src/TiaSync.Cli/bin/Debug/net8.0/tiasync.dll",
+      "args": ["compare", "--master", "${input:masterExport}", "--targets-dir", "${input:exportRoot}", "--out", "${workspaceFolder}/bericht.xlsx"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    }
+  ],
+  "inputs": [
+    { "id": "projectPath", "type": "promptString", "description": "Pfad zum TIA-Projekt (.ap20 oder .zap20)", "default": "C:\\TIA\\Master\\Master.ap20" },
+    { "id": "exportDir", "type": "promptString", "description": "Exportordner für dieses Projekt", "default": "C:\\TiaSync\\export\\Master" },
+    { "id": "masterExport", "type": "promptString", "description": "Exportordner des Masters", "default": "C:\\TiaSync\\export\\Master" },
+    { "id": "exportRoot", "type": "promptString", "description": "Ordner mit allen Exportordnern", "default": "C:\\TiaSync\\export" }
+  ]
+}
