@@ -1,0 +1,39 @@
+﻿FUNCTION_BLOCK "FB_Blinker"
+TITLE = Taktgeber / Blinklicht
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+//Erzeugt einen Takt mit einstellbarer Periodendauer (Puls/Pause 1:1).
+//Unabhaengig von den Taktmerkern der CPU - jede Instanz hat ihre eigene Frequenz.
+   VAR_INPUT 
+      enable : Bool;   // Taktgeber aktiv
+      period : Time := T#1S;   // Periodendauer (Ein + Aus)
+   END_VAR
+
+   VAR_OUTPUT 
+      q : Bool;   // Blinkausgang
+      risingPulse : Bool;   // Ein Zyklus TRUE bei jeder steigenden Flanke von q
+   END_VAR
+
+   VAR 
+      statQ : Bool;
+      instTonHalf {InstructionName := 'TON_TIME'; LibVersion := '1.0'} : TON_TIME;
+   END_VAR
+
+
+BEGIN
+	
+	// Timer laeuft jeweils eine halbe Periode und setzt sich danach selbst zurueck
+	#instTonHalf(IN := #enable AND NOT #instTonHalf.Q,
+	             PT := DINT_TO_TIME(TIME_TO_DINT(#period) / 2));
+	
+	IF NOT #enable THEN
+	    #statQ := FALSE;
+	ELSIF #instTonHalf.Q THEN
+	    #statQ := NOT #statQ;
+	END_IF;
+	
+	#q := #statQ;
+	#risingPulse := #instTonHalf.Q AND #statQ;
+	
+END_FUNCTION_BLOCK
+

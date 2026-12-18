@@ -1,0 +1,87 @@
+﻿FUNCTION_BLOCK "FB_TwoPointControl"
+TITLE = Zweipunktregler mit Hysterese und Mindestschaltzeit
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+//Zweipunktregler fuer Heizen oder Kuehlen.
+// - Schaltet um Sollwert +/- Hysterese/2
+// - Mindestzeit zwischen zwei Schaltvorgaengen (Schutz fuer Verdichter/Schuetze)
+// - Bei Sensorfehler oder fehlender Freigabe sofort AUS
+   VAR_INPUT 
+      enable : Bool;   // Regler freigegeben
+      actual : Real;   // Istwert (z.B. Temperatur)
+      setpoint : Real;   // Sollwert
+      hysteresis : Real := 1.0;   // Schalthysterese (gesamt)
+      cooling : Bool;   // FALSE = Heizen, TRUE = Kuehlen
+      sensorFault : Bool;   // Sensorstoerung -> Ausgang AUS
+      minSwitchTime : Time := T#10S;   // Mindestzeit zwischen Schaltvorgaengen
+   END_VAR
+
+   VAR_OUTPUT 
+      q : Bool;   // Stellausgang (Heizung bzw. Kuehlung EIN)
+      locked : Bool;   // Schaltsperre aktiv (Mindestzeit laeuft)
+   END_VAR
+
+   VAR 
+      statQ : Bool;
+      statSwitched : Bool;
+      instTonLock {InstructionName := 'TON_TIME'; LibVersion := '1.0'} : TON_TIME;
+   END_VAR
+
+   VAR_TEMP 
+      tempDemand : Bool;
+      tempLower : Real;
+      tempUpper : Real;
+   END_VAR
+
+
+BEGIN
+	
+	REGION Schaltsperre
+	    // Timer wird nach jedem Schaltvorgang einen Zyklus lang zurueckgesetzt
+	    #instTonLock(IN := NOT #statSwitched,
+	                 PT := #minSwitchTime);
+	    #statSwitched := FALSE;
+	END_REGION
+	
+	REGION Bedarf ermitteln
+	    #tempLower := #setpoint - #hysteresis / 2.0;
+	    #tempUpper := #setpoint + #hysteresis / 2.0;
+	    #tempDemand := #statQ;
+	    
+	    IF NOT #cooling THEN
+	        // Heizen
+	        IF #actual <= #tempLower THEN
+	            #tempDemand := TRUE;
+	        ELSIF #actual >= #tempUpper THEN
+	            #tempDemand := FALSE;
+	        END_IF;
+	    ELSE
+	        // Kuehlen
+	        IF #actual >= #tempUpper THEN
+	            #tempDemand := TRUE;
+	        ELSIF #actual <= #tempLower THEN
+	            #tempDemand := FALSE;
+	        END_IF;
+	    END_IF;
+	END_REGION
+	
+	REGION Schalten
+	    IF NOT #enable OR #sensorFault THEN
+	        // Sicherheitsabschaltung ohne Wartezeit
+	        IF #statQ THEN
+	            #statSwitched := TRUE;
+	        END_IF;
+	        #statQ := FALSE;
+	    ELSIF (#tempDemand <> #statQ) AND #instTonLock.Q THEN
+	        #statQ := #tempDemand;
+	        #statSwitched := TRUE;
+	    END_IF;
+	END_REGION
+	
+	REGION Ausgaenge
+	    #q := #statQ;
+	    #locked := NOT #instTonLock.Q;
+	END_REGION
+	
+END_FUNCTION_BLOCK
+

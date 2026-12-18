@@ -1,0 +1,55 @@
+﻿FUNCTION "FC_ScaleAnalog" : Real
+TITLE = Analogwert linear skalieren
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+//Skaliert einen Rohwert (z.B. 0..27648) linear auf einen physikalischen Bereich.
+//Optional wird das Ergebnis auf den Skalierbereich begrenzt.
+   VAR_INPUT 
+      rawValue : Int;   // Rohwert vom Analogeingang (z.B. %IW64)
+      rawLow : Int;   // Rohwert unterer Grenzwert (z.B. 0)
+      rawHigh : Int;   // Rohwert oberer Grenzwert (z.B. 27648)
+      scaleLow : Real;   // Physikalischer Wert unten (z.B. 0.0 bar)
+      scaleHigh : Real;   // Physikalischer Wert oben (z.B. 10.0 bar)
+      clamp : Bool;   // TRUE = Ergebnis auf Skalierbereich begrenzen
+   END_VAR
+
+   VAR_OUTPUT 
+      error : Bool;   // Parametrierfehler (rawLow = rawHigh)
+      outOfRange : Bool;   // Rohwert ausserhalb rawLow..rawHigh (Drahtbruch / Ueberlauf)
+   END_VAR
+
+   VAR_TEMP 
+      tempResult : Real;
+   END_VAR
+
+
+BEGIN
+	
+	REGION Plausibilitaet
+	    #error := (#rawHigh = #rawLow);
+	    IF #error THEN
+	        #outOfRange := FALSE;
+	        #FC_ScaleAnalog := #scaleLow;
+	        RETURN;
+	    END_IF;
+	END_REGION
+	
+	REGION Skalierung
+	    #tempResult := (INT_TO_REAL(#rawValue) - INT_TO_REAL(#rawLow))
+	    / (INT_TO_REAL(#rawHigh) - INT_TO_REAL(#rawLow))
+	    * (#scaleHigh - #scaleLow) + #scaleLow;
+	    
+	    #outOfRange := (#rawValue < MIN(IN1 := #rawLow, IN2 := #rawHigh))
+	    OR (#rawValue > MAX(IN1 := #rawLow, IN2 := #rawHigh));
+	    
+	    IF #clamp THEN
+	        #tempResult := LIMIT(MN := MIN(IN1 := #scaleLow, IN2 := #scaleHigh),
+	                             IN := #tempResult,
+	                             MX := MAX(IN1 := #scaleLow, IN2 := #scaleHigh));
+	    END_IF;
+	    
+	    #FC_ScaleAnalog := #tempResult;
+	END_REGION
+	
+END_FUNCTION
+

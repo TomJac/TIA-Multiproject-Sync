@@ -1,0 +1,55 @@
+﻿FUNCTION "FC_ArrayStatistics" : Void
+TITLE = Mittelwert, Minimum und Maximum eines Arrays
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+//Berechnet Mittelwert, Min und Max eines beliebig langen Real-Arrays.
+//Nutzt ARRAY[*] (S7-1500, S7-1200 ab FW 4.2) - die Arraygrenzen werden zur Laufzeit ermittelt.
+   VAR_OUTPUT 
+      average : Real;   // Mittelwert
+      minimum : Real;   // Kleinster Wert
+      maximum : Real;   // Groesster Wert
+      count : DInt;   // Anzahl Elemente
+   END_VAR
+
+   VAR_IN_OUT 
+      values : Array[*] of Real;   // Beliebiges eindimensionales Real-Array
+   END_VAR
+
+   VAR_TEMP 
+      tempIndex : DInt;
+      tempLow : DInt;
+      tempHigh : DInt;
+      tempSum : LReal;
+   END_VAR
+
+
+BEGIN
+	
+	REGION Arraygrenzen ermitteln
+	    #tempLow := LOWER_BOUND(ARR := #values, DIM := 1);
+	    #tempHigh := UPPER_BOUND(ARR := #values, DIM := 1);
+	    #count := #tempHigh - #tempLow + 1;
+	END_REGION
+	
+	REGION Berechnung
+	    #tempSum := 0.0;
+	    #minimum := #values[#tempLow];
+	    #maximum := #values[#tempLow];
+	    
+	    FOR #tempIndex := #tempLow TO #tempHigh DO
+	        #tempSum := #tempSum + REAL_TO_LREAL(#values[#tempIndex]);
+	        
+	        IF #values[#tempIndex] < #minimum THEN
+	            #minimum := #values[#tempIndex];
+	        END_IF;
+	        
+	        IF #values[#tempIndex] > #maximum THEN
+	            #maximum := #values[#tempIndex];
+	        END_IF;
+	    END_FOR;
+	    
+	    #average := LREAL_TO_REAL(#tempSum / DINT_TO_LREAL(#count));
+	END_REGION
+	
+END_FUNCTION
+

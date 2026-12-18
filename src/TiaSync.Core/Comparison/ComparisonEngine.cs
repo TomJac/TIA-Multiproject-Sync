@@ -55,7 +55,7 @@ public sealed class ComparisonEngine
         foreach (var (key, m) in mObjects)
         {
             var oc = NewResult(key, m);
-            if (_rules.IsExcluded(m.Name, m.GroupPath))
+            if (_rules.IsExcluded(m.Name, m.GroupPath) || IsExcludedFailsafe(m))
                 oc.Status = DiffStatus.Excluded;
             else if (!tObjects.TryGetValue(key, out var t))
                 oc.Status = DiffStatus.MissingInTarget;
@@ -71,12 +71,22 @@ public sealed class ComparisonEngine
         foreach (var (key, t) in tObjects.Where(kv => !mObjects.ContainsKey(kv.Key)))
         {
             var oc = NewResult(key, t);
-            oc.Status = _rules.IsExcluded(t.Name, t.GroupPath) ? DiffStatus.Excluded : DiffStatus.OnlyInTarget;
+            oc.Status = _rules.IsExcluded(t.Name, t.GroupPath) || IsExcludedFailsafe(t) ? DiffStatus.Excluded : DiffStatus.OnlyInTarget;
             pc.Objects.Add(oc);
         }
 
         return pc;
     }
+
+    private bool IsExcludedFailsafe(ExportedObject o) => _rules.ExcludeFailsafe && IsFailsafe(o);
+
+    /// <summary>
+    /// Fehlersichere Objekte: Sprache F_FBD, F_LAD, F_DB usw., sowie die von TIA erzeugten F-Ablaufgruppen-OBs (FOB_RTG…),
+    /// die sich nicht exportieren lassen.
+    /// </summary>
+    public static bool IsFailsafe(ExportedObject o) =>
+        (o.Language ?? "").StartsWith("F_", StringComparison.OrdinalIgnoreCase) ||
+        (o.TypeName == "OB" && o.Name.StartsWith("FOB_RTG", StringComparison.OrdinalIgnoreCase));
 
     public static string KeyOf(ExportedObject o)
     {
@@ -178,7 +188,9 @@ public sealed class ComparisonEngine
     private static string? Resolve(string root, string? relative)
     {
         if (string.IsNullOrEmpty(relative)) return null;
-        var full = Path.Combine(root, relative);
+        // Der Exporter läuft unter Windows: Pfade im Manifest können "\\" oder "/" enthalten.
+        var normalized = relative!.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar);
+        var full = Path.Combine(root, normalized);
         return File.Exists(full) ? full : null;
     }
 

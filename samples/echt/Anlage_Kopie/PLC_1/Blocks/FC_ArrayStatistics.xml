@@ -1,0 +1,566 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Document>
+  <Engineering version="V20" />
+  <DocumentInfo>
+    <Created>2026-12-19T08:00:00.0000000Z</Created>
+    <ExportSetting>WithDefaults</ExportSetting>
+    <InstalledProducts>
+      <Product>
+        <DisplayName>Totally Integrated Automation Portal</DisplayName>
+        <DisplayVersion>V20</DisplayVersion>
+      </Product>
+      <OptionPackage>
+        <DisplayName>TIA Portal Openness</DisplayName>
+        <DisplayVersion>V20</DisplayVersion>
+      </OptionPackage>
+      <OptionPackage>
+        <DisplayName>TIA Portal Version Control Interface</DisplayName>
+        <DisplayVersion>V20</DisplayVersion>
+      </OptionPackage>
+      <Product>
+        <DisplayName>STEP 7 Professional</DisplayName>
+        <DisplayVersion>V20</DisplayVersion>
+      </Product>
+      <OptionPackage>
+        <DisplayName>STEP 7 Safety</DisplayName>
+        <DisplayVersion>V20</DisplayVersion>
+      </OptionPackage>
+      <Product>
+        <DisplayName>WinCC Basic/Comfort/Advanced</DisplayName>
+        <DisplayVersion>V20</DisplayVersion>
+      </Product>
+      <Product>
+        <DisplayName>WinCC Unified</DisplayName>
+        <DisplayVersion>V20</DisplayVersion>
+      </Product>
+    </InstalledProducts>
+  </DocumentInfo>
+  <SW.Blocks.FC ID="0">
+    <AttributeList>
+      <AutoNumber>true</AutoNumber>
+      <HeaderAuthor />
+      <HeaderFamily />
+      <HeaderName />
+      <HeaderVersion>1.0</HeaderVersion>
+      <Interface><Sections xmlns="http://www.siemens.com/automation/Openness/SW/Interface/v5">
+  <Section Name="Input" />
+  <Section Name="Output">
+    <Member Name="average" Datatype="Real" Accessibility="Public">
+      <Comment>
+        <MultiLanguageText Lang="de-DE">Mittelwert</MultiLanguageText>
+      </Comment>
+    </Member>
+    <Member Name="minimum" Datatype="Real" Accessibility="Public">
+      <Comment>
+        <MultiLanguageText Lang="de-DE">Kleinster Wert</MultiLanguageText>
+      </Comment>
+    </Member>
+    <Member Name="maximum" Datatype="Real" Accessibility="Public">
+      <Comment>
+        <MultiLanguageText Lang="de-DE">Groesster Wert</MultiLanguageText>
+      </Comment>
+    </Member>
+    <Member Name="count" Datatype="DInt" Accessibility="Public">
+      <Comment>
+        <MultiLanguageText Lang="de-DE">Anzahl Elemente</MultiLanguageText>
+      </Comment>
+    </Member>
+  </Section>
+  <Section Name="InOut">
+    <Member Name="values" Datatype="Array[*] of Real" Accessibility="Public">
+      <Comment>
+        <MultiLanguageText Lang="de-DE">Beliebiges eindimensionales Real-Array</MultiLanguageText>
+      </Comment>
+    </Member>
+  </Section>
+  <Section Name="Temp">
+    <Member Name="tempIndex" Datatype="DInt" />
+    <Member Name="tempLow" Datatype="DInt" />
+    <Member Name="tempHigh" Datatype="DInt" />
+    <Member Name="tempSum" Datatype="LReal" />
+  </Section>
+  <Section Name="Constant" />
+  <Section Name="Return">
+    <Member Name="Ret_Val" Datatype="Void" Accessibility="Public" />
+  </Section>
+</Sections></Interface>
+      <IsIECCheckEnabled>false</IsIECCheckEnabled>
+      <MemoryLayout>Optimized</MemoryLayout>
+      <Name>FC_ArrayStatistics</Name>
+      <Namespace />
+      <Number>2</Number>
+      <ProgrammingLanguage>SCL</ProgrammingLanguage>
+      <SetENOAutomatically>false</SetENOAutomatically>
+      <UDABlockProperties />
+      <UDAEnableTagReadback>false</UDAEnableTagReadback>
+    </AttributeList>
+    <ObjectList>
+      <MultilingualText ID="1" CompositionName="Comment">
+        <ObjectList>
+          <MultilingualTextItem ID="2" CompositionName="Items">
+            <AttributeList>
+              <Culture>de-DE</Culture>
+              <Text>Berechnet Mittelwert, Min und Max eines beliebig langen Real-Arrays.
+Nutzt ARRAY[*] (S7-1500, S7-1200 ab FW 4.2) - die Arraygrenzen werden zur Laufzeit ermittelt.</Text>
+            </AttributeList>
+          </MultilingualTextItem>
+        </ObjectList>
+      </MultilingualText>
+      <SW.Blocks.CompileUnit ID="3" CompositionName="CompileUnits">
+        <AttributeList>
+          <NetworkSource><StructuredText xmlns="http://www.siemens.com/automation/Openness/SW/NetworkSource/StructuredText/v4">
+  <NewLine Num="1" UId="21" />
+  <Token Text="REGION" UId="22" />
+  <Blank Num="1" UId="23" />
+  <Text UId="24">Arraygrenzen ermitteln</Text>
+  <NewLine Num="1" UId="25" />
+  <Blank Num="4" UId="26" />
+  <Access Scope="LocalVariable" UId="27">
+    <Symbol UId="28">
+      <Component Name="tempLow" UId="29" />
+    </Symbol>
+  </Access>
+  <Blank Num="1" UId="30" />
+  <Token Text=":=" UId="31" />
+  <Blank Num="1" UId="32" />
+  <Access Scope="Call" UId="33">
+    <Instruction Name="LOWER_BOUND" UId="34">
+      <Token Text="(" UId="35" />
+      <Parameter Name="ARR" UId="36">
+        <Blank Num="1" UId="37" />
+        <Token Text=":=" UId="38" />
+        <Blank Num="1" UId="39" />
+        <Access Scope="LocalVariable" UId="40">
+          <Symbol UId="41">
+            <Component Name="values" UId="42" />
+          </Symbol>
+        </Access>
+      </Parameter>
+      <Token Text="," UId="43" />
+      <Blank Num="1" UId="44" />
+      <Parameter Name="DIM" UId="45">
+        <Blank Num="1" UId="46" />
+        <Token Text=":=" UId="47" />
+        <Blank Num="1" UId="48" />
+        <Access Scope="LiteralConstant" UId="49">
+          <Constant UId="50">
+            <ConstantValue UId="52">1</ConstantValue>
+          </Constant>
+        </Access>
+      </Parameter>
+      <Token Text=")" UId="54" />
+    </Instruction>
+  </Access>
+  <Token Text=";" UId="55" />
+  <NewLine Num="1" UId="56" />
+  <Blank Num="4" UId="57" />
+  <Access Scope="LocalVariable" UId="58">
+    <Symbol UId="59">
+      <Component Name="tempHigh" UId="60" />
+    </Symbol>
+  </Access>
+  <Blank Num="1" UId="61" />
+  <Token Text=":=" UId="62" />
+  <Blank Num="1" UId="63" />
+  <Access Scope="Call" UId="64">
+    <Instruction Name="UPPER_BOUND" UId="65">
+      <Token Text="(" UId="66" />
+      <Parameter Name="ARR" UId="67">
+        <Blank Num="1" UId="68" />
+        <Token Text=":=" UId="69" />
+        <Blank Num="1" UId="70" />
+        <Access Scope="LocalVariable" UId="71">
+          <Symbol UId="72">
+            <Component Name="values" UId="73" />
+          </Symbol>
+        </Access>
+      </Parameter>
+      <Token Text="," UId="74" />
+      <Blank Num="1" UId="75" />
+      <Parameter Name="DIM" UId="76">
+        <Blank Num="1" UId="77" />
+        <Token Text=":=" UId="78" />
+        <Blank Num="1" UId="79" />
+        <Access Scope="LiteralConstant" UId="80">
+          <Constant UId="81">
+            <ConstantValue UId="83">1</ConstantValue>
+          </Constant>
+        </Access>
+      </Parameter>
+      <Token Text=")" UId="85" />
+    </Instruction>
+  </Access>
+  <Token Text=";" UId="86" />
+  <NewLine Num="1" UId="87" />
+  <Blank Num="4" UId="88" />
+  <Access Scope="LocalVariable" UId="89">
+    <Symbol UId="90">
+      <Component Name="count" UId="91" />
+    </Symbol>
+  </Access>
+  <Blank Num="1" UId="92" />
+  <Token Text=":=" UId="93" />
+  <Blank Num="1" UId="94" />
+  <Access Scope="LocalVariable" UId="95">
+    <Symbol UId="96">
+      <Component Name="tempHigh" UId="97" />
+    </Symbol>
+  </Access>
+  <Blank Num="1" UId="98" />
+  <Token Text="-" UId="99" />
+  <Blank Num="1" UId="100" />
+  <Access Scope="LocalVariable" UId="101">
+    <Symbol UId="102">
+      <Component Name="tempLow" UId="103" />
+    </Symbol>
+  </Access>
+  <Blank Num="1" UId="104" />
+  <Token Text="+" UId="105" />
+  <Blank Num="1" UId="106" />
+  <Access Scope="LiteralConstant" UId="107">
+    <Constant UId="108">
+      <ConstantValue UId="110">1</ConstantValue>
+    </Constant>
+  </Access>
+  <Token Text=";" UId="111" />
+  <NewLine Num="1" UId="112" />
+  <Token Text="END_REGION" UId="113" />
+  <NewLine Num="2" UId="114" />
+  <Token Text="REGION" UId="115" />
+  <Blank Num="1" UId="116" />
+  <Text UId="117">Berechnung</Text>
+  <NewLine Num="1" UId="118" />
+  <Blank Num="4" UId="119" />
+  <Access Scope="LocalVariable" UId="120">
+    <Symbol UId="121">
+      <Component Name="tempSum" UId="122" />
+    </Symbol>
+  </Access>
+  <Blank Num="1" UId="123" />
+  <Token Text=":=" UId="124" />
+  <Blank Num="1" UId="125" />
+  <Access Scope="LiteralConstant" UId="126">
+    <Constant UId="127">
+      <ConstantValue UId="129">0.0</ConstantValue>
+    </Constant>
+  </Access>
+  <Token Text=";" UId="130" />
+  <NewLine Num="1" UId="131" />
+  <Blank Num="4" UId="132" />
+  <Access Scope="LocalVariable" UId="133">
+    <Symbol UId="134">
+      <Component Name="minimum" UId="135" />
+    </Symbol>
+  </Access>
+  <Blank Num="1" UId="136" />
+  <Token Text=":=" UId="137" />
+  <Blank Num="1" UId="138" />
+  <Access Scope="LocalVariable" UId="139">
+    <Symbol UId="140">
+      <Component Name="values" UId="141">
+        <Token Text="[" UId="142" />
+        <Access Scope="LocalVariable" UId="143">
+          <Symbol UId="144">
+            <Component Name="tempLow" UId="145" />
+          </Symbol>
+        </Access>
+        <Token Text="]" UId="146" />
+      </Component>
+    </Symbol>
+  </Access>
+  <Token Text=";" UId="147" />
+  <NewLine Num="1" UId="148" />
+  <Blank Num="4" UId="149" />
+  <Access Scope="LocalVariable" UId="150">
+    <Symbol UId="151">
+      <Component Name="maximum" UId="152" />
+    </Symbol>
+  </Access>
+  <Blank Num="1" UId="153" />
+  <Token Text=":=" UId="154" />
+  <Blank Num="1" UId="155" />
+  <Access Scope="LocalVariable" UId="156">
+    <Symbol UId="157">
+      <Component Name="values" UId="158">
+        <Token Text="[" UId="159" />
+        <Access Scope="LocalVariable" UId="160">
+          <Symbol UId="161">
+            <Component Name="tempLow" UId="162" />
+          </Symbol>
+        </Access>
+        <Token Text="]" UId="163" />
+      </Component>
+    </Symbol>
+  </Access>
+  <Token Text=";" UId="164" />
+  <NewLine Num="1" UId="165" />
+  <Blank Num="4" UId="166" />
+  <NewLine Num="1" UId="167" />
+  <Blank Num="4" UId="168" />
+  <Token Text="FOR" UId="169" />
+  <Blank Num="1" UId="170" />
+  <Access Scope="LocalVariable" UId="171">
+    <Symbol UId="172">
+      <Component Name="tempIndex" UId="173" />
+    </Symbol>
+  </Access>
+  <Blank Num="1" UId="174" />
+  <Token Text=":=" UId="175" />
+  <Blank Num="1" UId="176" />
+  <Access Scope="LocalVariable" UId="177">
+    <Symbol UId="178">
+      <Component Name="tempLow" UId="179" />
+    </Symbol>
+  </Access>
+  <Blank Num="1" UId="180" />
+  <Token Text="TO" UId="181" />
+  <Blank Num="1" UId="182" />
+  <Access Scope="LocalVariable" UId="183">
+    <Symbol UId="184">
+      <Component Name="tempHigh" UId="185" />
+    </Symbol>
+  </Access>
+  <Blank Num="1" UId="186" />
+  <Token Text="DO" UId="187" />
+  <NewLine Num="1" UId="188" />
+  <Blank Num="8" UId="189" />
+  <Access Scope="LocalVariable" UId="190">
+    <Symbol UId="191">
+      <Component Name="tempSum" UId="192" />
+    </Symbol>
+  </Access>
+  <Blank Num="1" UId="193" />
+  <Token Text=":=" UId="194" />
+  <Blank Num="1" UId="195" />
+  <Access Scope="LocalVariable" UId="196">
+    <Symbol UId="197">
+      <Component Name="tempSum" UId="198" />
+    </Symbol>
+  </Access>
+  <Blank Num="1" UId="199" />
+  <Token Text="+" UId="200" />
+  <Blank Num="1" UId="201" />
+  <Access Scope="Call" UId="202">
+    <Instruction Name="REAL_TO_LREAL" UId="203">
+      <Token Text="(" UId="204" />
+      <NamelessParameter UId="205">
+        <Access Scope="LocalVariable" UId="206">
+          <Symbol UId="207">
+            <Component Name="values" UId="208">
+              <Token Text="[" UId="209" />
+              <Access Scope="LocalVariable" UId="210">
+                <Symbol UId="211">
+                  <Component Name="tempIndex" UId="212" />
+                </Symbol>
+              </Access>
+              <Token Text="]" UId="213" />
+            </Component>
+          </Symbol>
+        </Access>
+      </NamelessParameter>
+      <Token Text=")" UId="215" />
+    </Instruction>
+  </Access>
+  <Token Text=";" UId="216" />
+  <NewLine Num="1" UId="217" />
+  <Blank Num="8" UId="218" />
+  <NewLine Num="1" UId="219" />
+  <Blank Num="8" UId="220" />
+  <Token Text="IF" UId="221" />
+  <Blank Num="1" UId="222" />
+  <Access Scope="LocalVariable" UId="223">
+    <Symbol UId="224">
+      <Component Name="values" UId="225">
+        <Token Text="[" UId="226" />
+        <Access Scope="LocalVariable" UId="227">
+          <Symbol UId="228">
+            <Component Name="tempIndex" UId="229" />
+          </Symbol>
+        </Access>
+        <Token Text="]" UId="230" />
+      </Component>
+    </Symbol>
+  </Access>
+  <Blank Num="1" UId="231" />
+  <Token Text="&lt;" UId="232" />
+  <Blank Num="1" UId="233" />
+  <Access Scope="LocalVariable" UId="234">
+    <Symbol UId="235">
+      <Component Name="minimum" UId="236" />
+    </Symbol>
+  </Access>
+  <Blank Num="1" UId="237" />
+  <Token Text="THEN" UId="238" />
+  <NewLine Num="1" UId="239" />
+  <Blank Num="12" UId="240" />
+  <Access Scope="LocalVariable" UId="241">
+    <Symbol UId="242">
+      <Component Name="minimum" UId="243" />
+    </Symbol>
+  </Access>
+  <Blank Num="1" UId="244" />
+  <Token Text=":=" UId="245" />
+  <Blank Num="1" UId="246" />
+  <Access Scope="LocalVariable" UId="247">
+    <Symbol UId="248">
+      <Component Name="values" UId="249">
+        <Token Text="[" UId="250" />
+        <Access Scope="LocalVariable" UId="251">
+          <Symbol UId="252">
+            <Component Name="tempIndex" UId="253" />
+          </Symbol>
+        </Access>
+        <Token Text="]" UId="254" />
+      </Component>
+    </Symbol>
+  </Access>
+  <Token Text=";" UId="255" />
+  <NewLine Num="1" UId="256" />
+  <Blank Num="8" UId="257" />
+  <Token Text="END_IF" UId="258" />
+  <Token Text=";" UId="259" />
+  <NewLine Num="1" UId="260" />
+  <Blank Num="8" UId="261" />
+  <NewLine Num="1" UId="262" />
+  <Blank Num="8" UId="263" />
+  <Token Text="IF" UId="264" />
+  <Blank Num="1" UId="265" />
+  <Access Scope="LocalVariable" UId="266">
+    <Symbol UId="267">
+      <Component Name="values" UId="268">
+        <Token Text="[" UId="269" />
+        <Access Scope="LocalVariable" UId="270">
+          <Symbol UId="271">
+            <Component Name="tempIndex" UId="272" />
+          </Symbol>
+        </Access>
+        <Token Text="]" UId="273" />
+      </Component>
+    </Symbol>
+  </Access>
+  <Blank Num="1" UId="274" />
+  <Token Text="&gt;" UId="275" />
+  <Blank Num="1" UId="276" />
+  <Access Scope="LocalVariable" UId="277">
+    <Symbol UId="278">
+      <Component Name="maximum" UId="279" />
+    </Symbol>
+  </Access>
+  <Blank Num="1" UId="280" />
+  <Token Text="THEN" UId="281" />
+  <NewLine Num="1" UId="282" />
+  <Blank Num="12" UId="283" />
+  <Access Scope="LocalVariable" UId="284">
+    <Symbol UId="285">
+      <Component Name="maximum" UId="286" />
+    </Symbol>
+  </Access>
+  <Blank Num="1" UId="287" />
+  <Token Text=":=" UId="288" />
+  <Blank Num="1" UId="289" />
+  <Access Scope="LocalVariable" UId="290">
+    <Symbol UId="291">
+      <Component Name="values" UId="292">
+        <Token Text="[" UId="293" />
+        <Access Scope="LocalVariable" UId="294">
+          <Symbol UId="295">
+            <Component Name="tempIndex" UId="296" />
+          </Symbol>
+        </Access>
+        <Token Text="]" UId="297" />
+      </Component>
+    </Symbol>
+  </Access>
+  <Token Text=";" UId="298" />
+  <NewLine Num="1" UId="299" />
+  <Blank Num="8" UId="300" />
+  <Token Text="END_IF" UId="301" />
+  <Token Text=";" UId="302" />
+  <NewLine Num="1" UId="303" />
+  <Blank Num="4" UId="304" />
+  <Token Text="END_FOR" UId="305" />
+  <Token Text=";" UId="306" />
+  <NewLine Num="1" UId="307" />
+  <Blank Num="4" UId="308" />
+  <NewLine Num="1" UId="309" />
+  <Blank Num="4" UId="310" />
+  <Access Scope="LocalVariable" UId="311">
+    <Symbol UId="312">
+      <Component Name="average" UId="313" />
+    </Symbol>
+  </Access>
+  <Blank Num="1" UId="314" />
+  <Token Text=":=" UId="315" />
+  <Blank Num="1" UId="316" />
+  <Access Scope="Call" UId="317">
+    <Instruction Name="LREAL_TO_REAL" UId="318">
+      <Token Text="(" UId="319" />
+      <NamelessParameter UId="320">
+        <Access Scope="LocalVariable" UId="321">
+          <Symbol UId="322">
+            <Component Name="tempSum" UId="323" />
+          </Symbol>
+        </Access>
+        <Blank Num="1" UId="324" />
+        <Token Text="/" UId="325" />
+        <Blank Num="1" UId="326" />
+        <Access Scope="Call" UId="327">
+          <Instruction Name="DINT_TO_LREAL" UId="328">
+            <Token Text="(" UId="329" />
+            <NamelessParameter UId="330">
+              <Access Scope="LocalVariable" UId="331">
+                <Symbol UId="332">
+                  <Component Name="count" UId="333" />
+                </Symbol>
+              </Access>
+            </NamelessParameter>
+            <Token Text=")" UId="335" />
+          </Instruction>
+        </Access>
+      </NamelessParameter>
+      <Token Text=")" UId="337" />
+    </Instruction>
+  </Access>
+  <Token Text=";" UId="338" />
+  <NewLine Num="1" UId="339" />
+  <Token Text="END_REGION" UId="340" />
+  <NewLine Num="1" UId="341" />
+</StructuredText></NetworkSource>
+          <ProgrammingLanguage>SCL</ProgrammingLanguage>
+        </AttributeList>
+        <ObjectList>
+          <MultilingualText ID="4" CompositionName="Comment">
+            <ObjectList>
+              <MultilingualTextItem ID="5" CompositionName="Items">
+                <AttributeList>
+                  <Culture>de-DE</Culture>
+                  <Text />
+                </AttributeList>
+              </MultilingualTextItem>
+            </ObjectList>
+          </MultilingualText>
+          <MultilingualText ID="6" CompositionName="Title">
+            <ObjectList>
+              <MultilingualTextItem ID="7" CompositionName="Items">
+                <AttributeList>
+                  <Culture>de-DE</Culture>
+                  <Text />
+                </AttributeList>
+              </MultilingualTextItem>
+            </ObjectList>
+          </MultilingualText>
+        </ObjectList>
+      </SW.Blocks.CompileUnit>
+      <MultilingualText ID="8" CompositionName="Title">
+        <ObjectList>
+          <MultilingualTextItem ID="9" CompositionName="Items">
+            <AttributeList>
+              <Culture>de-DE</Culture>
+              <Text>Mittelwert, Minimum und Maximum eines Arrays</Text>
+            </AttributeList>
+          </MultilingualTextItem>
+        </ObjectList>
+      </MultilingualText>
+    </ObjectList>
+  </SW.Blocks.FC>
+</Document>

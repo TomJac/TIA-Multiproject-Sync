@@ -1,0 +1,72 @@
+﻿FUNCTION_BLOCK "FB_OperatingHours"
+TITLE = Betriebsstundenzaehler mit Wartungsintervall
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+//Zaehlt die Laufzeit eines Aggregats zyklusgenau ueber die Anweisung RUNTIME,
+//zaehlt die Einschaltvorgaenge und meldet faellige Wartung.
+//Die Zaehlerstaende liegen im remanenten Bereich (VAR RETAIN).
+   VAR_INPUT 
+      running : Bool;   // Aggregat laeuft
+      serviceDone : Bool;   // Wartung durchgefuehrt (steigende Flanke)
+      serviceInterval : Real := 1000.0;   // Wartungsintervall in Stunden
+   END_VAR
+
+   VAR_OUTPUT 
+      hours : Real;   // Gesamtbetriebsstunden
+      hoursToService : Real;   // Reststunden bis zur naechsten Wartung
+      serviceDue : Bool;   // Wartung faellig
+      starts : DInt;   // Anzahl Einschaltvorgaenge
+   END_VAR
+
+   VAR RETAIN
+      statSeconds : LReal;   // Gesamtlaufzeit in Sekunden
+      statSecondsAtService : LReal;   // Laufzeit bei letzter Wartung
+      statStarts : DInt;   // Einschaltzaehler
+   END_VAR
+   VAR 
+      statRuntimeMem : LReal;   // Speicher fuer RUNTIME
+      instRtRunning {InstructionName := 'R_TRIG'; LibVersion := '1.0'} : R_TRIG;
+      instRtService {InstructionName := 'R_TRIG'; LibVersion := '1.0'} : R_TRIG;
+   END_VAR
+
+   VAR_TEMP 
+      tempDelta : LReal;
+   END_VAR
+
+
+BEGIN
+	
+	REGION Laufzeit messen
+	    // RUNTIME liefert die Zeit in Sekunden seit dem letzten Aufruf
+	    #tempDelta := RUNTIME(#statRuntimeMem);
+	    
+	    // Unplausible Werte (erster Aufruf, Neustart) verwerfen
+	    IF #running AND (#tempDelta > 0.0) AND (#tempDelta < 10.0) THEN
+	        #statSeconds := #statSeconds + #tempDelta;
+	    END_IF;
+	END_REGION
+	
+	REGION Einschaltvorgaenge
+	    #instRtRunning(CLK := #running);
+	    IF #instRtRunning.Q THEN
+	        #statStarts := #statStarts + 1;
+	    END_IF;
+	END_REGION
+	
+	REGION Wartung
+	    #instRtService(CLK := #serviceDone);
+	    IF #instRtService.Q THEN
+	        #statSecondsAtService := #statSeconds;
+	    END_IF;
+	END_REGION
+	
+	REGION Ausgaenge
+	    #hours := LREAL_TO_REAL(#statSeconds / 3600.0);
+	    #hoursToService := #serviceInterval
+	    - LREAL_TO_REAL((#statSeconds - #statSecondsAtService) / 3600.0);
+	    #serviceDue := (#hoursToService <= 0.0);
+	    #starts := #statStarts;
+	END_REGION
+	
+END_FUNCTION_BLOCK
+

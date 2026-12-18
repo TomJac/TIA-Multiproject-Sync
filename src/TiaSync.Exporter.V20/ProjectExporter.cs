@@ -311,7 +311,8 @@ internal sealed class ProjectExporter
         var parts = new List<string> { area };
         parts.AddRange(groupPath.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries).Select(Sanitize));
         parts.Add(Sanitize(name) + ext);
-        return Path.Combine(parts.ToArray());
+        // Immer "/" im Manifest, damit Exporte auch auf anderen Systemen lesbar sind.
+        return string.Join("/", parts);
     }
 
     private static string Combine(string groupPath, string name) => groupPath.Length == 0 ? name : groupPath + "/" + name;

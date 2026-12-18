@@ -28,6 +28,12 @@ public sealed class CompareRules
     /// <summary>Adressen in Variablentabellen ignorieren (Anlagen haben andere Adressen als der Master).</summary>
     public bool IgnoreTagAddresses { get; set; } = true;
 
+    /// <summary>
+    /// Fehlersichere Bausteine (F_FBD, F_DB, FOB_RTG…) nicht vergleichen. Sie entstehen bei F-CPUs automatisch
+    /// und lassen sich teils nicht exportieren.
+    /// </summary>
+    public bool ExcludeFailsafe { get; set; } = true;
+
     /// <summary>Objekte, deren Name auf eines dieser Muster passt (* und ? erlaubt), werden nicht verglichen.</summary>
     public List<string> ExcludeNamePatterns { get; set; } = new();
 

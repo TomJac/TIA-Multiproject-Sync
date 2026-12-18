@@ -18,7 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="..\..\samples\**\*" Exclude="..\..\samples\*.py;..\..\samples\*.md" LinkBase="samples" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\samples\**\*" Exclude="..\..\samples\**\*.py;..\..\samples\**\*.md" LinkBase="samples" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
