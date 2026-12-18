@@ -167,7 +167,7 @@ internal sealed class ProjectExporter
         foreach (PlcTagTable table in group.TagTables)
         {
             var o = new ExportedObject { Kind = ObjectKind.TagTable, TypeName = "TagTable", Name = table.Name, GroupPath = groupPath };
-            o.ModifiedUtc = Try(() => (DateTime?)table.ModifiedDate.ToUniversalTime());
+            o.ModifiedUtc = Try(() => (DateTime?)((DateTime)table.GetAttribute("ModifiedTimeStamp")).ToUniversalTime());
             var rel = RelPath("Tags", groupPath, table.Name, ".xml");
             Timed(o, () =>
             {
