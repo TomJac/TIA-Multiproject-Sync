@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TiaSync.Core.Baseline;
 using TiaSync.Core.Model;
 
 namespace TiaSync.Core.Comparison;
@@ -12,6 +13,8 @@ public sealed class ObjectComparison
     public string Name { get; set; } = "";
     public string GroupPath { get; set; } = "";
     public DiffStatus Status { get; set; }
+    /// <summary>Vergleich mit der Basislinie (zuletzt übernommener Master-Stand), falls vorhanden.</summary>
+    public BaselineState Baseline { get; set; }
     /// <summary>Kurze, lesbare Hinweise, z. B. "Variable 'Start': Datentyp Bool -> Int".</summary>
     public List<string> Details { get; set; } = new();
     /// <summary>Geänderte Zeilen ("- Master", "+ Anlage") für den Detailvergleich.</summary>

@@ -1,4 +1,5 @@
 using ClosedXML.Excel;
+using TiaSync.Core.Baseline;
 using TiaSync.Core.Comparison;
 using TiaSync.Core.Model;
 
@@ -91,7 +92,7 @@ public static class ExcelReport
     private static void WriteDetails(XLWorkbook wb, MultiComparison result)
     {
         var ws = wb.Worksheets.Add("Details");
-        string[] cols = { "Anlage", "Art", "Typ", "Ordner", "Name", "Status", "Hinweise", "Unterschiede (- Master / + Anlage)" };
+        string[] cols = { "Anlage", "Art", "Typ", "Ordner", "Name", "Status", "Basislinie", "Hinweise", "Unterschiede (- Master / + Anlage)" };
         for (var c = 0; c < cols.Length; c++) ws.Cell(1, c + 1).Value = cols[c];
         ws.Row(1).Style.Font.Bold = true;
 
@@ -107,16 +108,17 @@ public static class ExcelReport
             ws.Cell(r, 5).Value = o.Name;
             ws.Cell(r, 6).Value = o.Status.German();
             ws.Cell(r, 6).Style.Fill.BackgroundColor = Color(o.Status);
-            ws.Cell(r, 7).Value = string.Join("\n", o.Details);
-            ws.Cell(r, 8).Value = Truncate(string.Join("\n", o.DiffLines), 32000);
-            ws.Cell(r, 8).Style.Font.FontName = "Consolas";
+            ws.Cell(r, 7).Value = o.Baseline.German();
+            ws.Cell(r, 8).Value = string.Join("\n", o.Details);
+            ws.Cell(r, 9).Value = Truncate(string.Join("\n", o.DiffLines), 32000);
+            ws.Cell(r, 9).Style.Font.FontName = "Consolas";
             r++;
         }
 
-        ws.Columns(1, 6).AdjustToContents();
-        ws.Column(7).Width = 60;
-        ws.Column(8).Width = 90;
-        ws.Columns(7, 8).Style.Alignment.WrapText = true;
+        ws.Columns(1, 7).AdjustToContents();
+        ws.Column(8).Width = 60;
+        ws.Column(9).Width = 90;
+        ws.Columns(8, 9).Style.Alignment.WrapText = true;
         ws.Columns().Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
         ws.SheetView.FreezeRows(1);
         if (r > 2) ws.Range(1, 1, r - 1, cols.Length).SetAutoFilter();

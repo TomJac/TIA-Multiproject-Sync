@@ -7,10 +7,52 @@
       "request": "launch",
       "preLaunchTask": "build",
       "program": "${workspaceFolder}/src/TiaSync.Exporter.V20/bin/Debug/net48/TiaSync.Exporter.V20.exe",
-      "args": ["--project", "${input:projectPath}", "--out", "${input:exportDir}"],
+      "args": [
+        "--project",
+        "${input:projectPath}",
+        "--out",
+        "${input:exportDir}"
+      ],
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal",
       "stopAtEntry": false
+    },
+    {
+      "name": "Übernahme – Probelauf (nichts ändern)",
+      "type": "clr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/TiaSync.Exporter.V20/bin/Debug/net48/TiaSync.Exporter.V20.exe",
+      "args": [
+        "apply",
+        "--project",
+        "${input:plantProject}",
+        "--master-export",
+        "${input:masterExport}",
+        "--objects",
+        "${input:objects}",
+        "--dry-run"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Übernahme – ausführen",
+      "type": "clr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/TiaSync.Exporter.V20/bin/Debug/net48/TiaSync.Exporter.V20.exe",
+      "args": [
+        "apply",
+        "--project",
+        "${input:plantProject}",
+        "--master-export",
+        "${input:masterExport}",
+        "--objects",
+        "${input:objects}"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
     },
     {
       "name": "Vergleich (Beispieldaten)",
@@ -18,7 +60,15 @@
       "request": "launch",
       "preLaunchTask": "build (ohne Exporter)",
       "program": "${workspaceFolder}/src/TiaSync.Cli/bin/Debug/net8.0/tiasync.dll",
-      "args": ["compare", "--master", "${workspaceFolder}/samples/Master", "--targets-dir", "${workspaceFolder}/samples", "--out", "${workspaceFolder}/bericht.xlsx"],
+      "args": [
+        "compare",
+        "--master",
+        "${workspaceFolder}/samples/Master",
+        "--targets-dir",
+        "${workspaceFolder}/samples",
+        "--out",
+        "${workspaceFolder}/bericht.xlsx"
+      ],
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal"
     },
@@ -28,15 +78,55 @@
       "request": "launch",
       "preLaunchTask": "build (ohne Exporter)",
       "program": "${workspaceFolder}/src/TiaSync.Cli/bin/Debug/net8.0/tiasync.dll",
-      "args": ["compare", "--master", "${input:masterExport}", "--targets-dir", "${input:exportRoot}", "--out", "${workspaceFolder}/bericht.xlsx"],
+      "args": [
+        "compare",
+        "--master",
+        "${input:masterExport}",
+        "--targets-dir",
+        "${input:exportRoot}",
+        "--out",
+        "${workspaceFolder}/bericht.xlsx"
+      ],
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal"
     }
   ],
   "inputs": [
-    { "id": "projectPath", "type": "promptString", "description": "Pfad zum TIA-Projekt (.ap20 oder .zap20)", "default": "C:\\TIA\\Master\\Master.ap20" },
-    { "id": "exportDir", "type": "promptString", "description": "Exportordner für dieses Projekt", "default": "C:\\TiaSync\\export\\Master" },
-    { "id": "masterExport", "type": "promptString", "description": "Exportordner des Masters", "default": "C:\\TiaSync\\export\\Master" },
-    { "id": "exportRoot", "type": "promptString", "description": "Ordner mit allen Exportordnern", "default": "C:\\TiaSync\\export" }
+    {
+      "id": "projectPath",
+      "type": "promptString",
+      "description": "Pfad zum TIA-Projekt (.ap20 oder .zap20)",
+      "default": "C:\\TIA\\Master\\Master.ap20"
+    },
+    {
+      "id": "exportDir",
+      "type": "promptString",
+      "description": "Exportordner für dieses Projekt",
+      "default": "C:\\TiaSync\\export\\Master"
+    },
+    {
+      "id": "masterExport",
+      "type": "promptString",
+      "description": "Exportordner des Masters",
+      "default": "C:\\TiaSync\\export\\Master"
+    },
+    {
+      "id": "exportRoot",
+      "type": "promptString",
+      "description": "Ordner mit allen Exportordnern",
+      "default": "C:\\TiaSync\\export"
+    },
+    {
+      "id": "plantProject",
+      "type": "promptString",
+      "description": "Anlagenprojekt (.ap20), in das übernommen wird",
+      "default": "C:\\TIA_Projects\\L1\\L1.ap20"
+    },
+    {
+      "id": "objects",
+      "type": "promptString",
+      "description": "Objekte (Komma-getrennt), z. B. FB_Motor,DB_Parameter",
+      "default": "FB_Motor"
+    }
   ]
 }

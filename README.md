@@ -102,10 +102,47 @@ Adressen in Variablentabellen werden standardmäßig ignoriert (Anlagen haben an
 im Bericht aber als Hinweis gezählt. CPU- und Gerätenamen dürfen sich unterscheiden: bei einer CPU je
 Projekt werden die CPUs automatisch einander zugeordnet.
 
+## Übernahme aus dem Master
+
+Die Übernahme läuft über denselben Openness-Worker. Vorher am besten einen Probelauf machen:
+
+```powershell
+# zeigt nur den Plan, ändert nichts, legt keine Sicherung an
+src\TiaSync.Exporter.V20\bin\Release\net48\TiaSync.Exporter.V20.exe apply `
+    --project "C:\TIA_Projects\L1\L1.ap20" --master-export "C:\TiaSync\export\Master1" `
+    --objects FB_Motor,DB_Parameter --dry-run
+
+# ausführen (alle Unterschiede: --all statt --objects)
+src\TiaSync.Exporter.V20\bin\Release\net48\TiaSync.Exporter.V20.exe apply `
+    --project "C:\TIA_Projects\L1\L1.ap20" --master-export "C:\TiaSync\export\Master1" --objects FB_Motor
+```
+
+In VS Code: `F5` → *Übernahme – Probelauf* bzw. *Übernahme – ausführen*.
+
+Ablauf:
+
+1. Projekt öffnen und als Archiv in `C:\TiaSync\backup` sichern (`--backup-dir`).
+2. Anlage übersetzen, frisch exportieren und mit dem Master-Export vergleichen. Daraus entsteht der Plan.
+3. Import in der richtigen Reihenfolge (Variablentabellen, UDTs, Global-DBs, FBs, FCs, OBs, Instanz-DBs).
+   Fehlende Abhängigkeiten (z. B. ein FB zu einem Instanz-DB) werden automatisch mitgenommen.
+   - Variablentabellen: Adressen der Anlage bleiben, Variablen nur in der Anlage bleiben erhalten.
+   - Global-DBs: Struktur vom Master, Startwerte der Anlage bleiben (`--with-start-values` übernimmt sie vom Master).
+4. Übersetzen. **Gespeichert wird nur ohne Fehler**, sonst wird das Projekt ohne Speichern geschlossen.
+   Achtung: Hat die Anlage schon vorher Übersetzungsfehler, wird deshalb nie gespeichert.
+5. Basislinie in `C:\TiaSync\baseline` aktualisieren, Protokoll (JSON) in den Backup-Ordner schreiben.
+
+Objekte, die es nur in der Anlage gibt, werden nie gelöscht. Wurde ein Objekt seit der letzten Übernahme in der
+Anlage geändert (laut Basislinie), fragt der Worker vor dem Überschreiben nach (`--yes` überspringt die Frage).
+
+Plan ohne TIA aus vorhandenen Exporten anzeigen:
+`tiasync plan --master <Export Master> --target <Export Anlage> --all`.
+Basislinie im Bericht: `tiasync compare ... --baseline-dir C:\TiaSync\baseline`.
+
 ## Stand
 
 - [x] Vergleich für SCL-Bausteine, DBs, UDTs (über generierte Quellen) und Variablentabellen, mit Tests
 - [x] Excel-Bericht (Übersicht als Matrix, Details mit Zeilenvergleich, Hinweise, Regeln)
-- [x] Exporter V20 (ungetestet gegen echtes TIA Portal – erster Test auf dem PG steht aus)
-- [ ] Erster Lauf auf dem PG, Exportformat und Messwerte prüfen, Beispieldaten durch echte Exporte ersetzen
-- [ ] PDF-Bericht, Basislinie pro Anlage, Übernahme, Laden, Oberfläche (WPF)
+- [x] Exporter V20, auf dem PG getestet (18.12.2026), echte Exporte in `samples/echt`
+- [x] Übernahmeplan, Zusammenführen von Variablentabellen und DB-Startwerten, Basislinie (mit Tests)
+- [ ] Übernahme in TIA (`apply`): geschrieben, Test auf dem PG steht aus
+- [ ] PDF-Bericht, Laden, Oberfläche (WPF), alle Projekte parallel

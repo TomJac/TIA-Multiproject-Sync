@@ -22,40 +22,57 @@ namespace TiaSync.Exporter;
 internal sealed class ProjectExporter
 {
     private const int MaxCompileMessages = 200;
-    private readonly ExporterSettings _settings;
+    private readonly ExporterSettings? _settings;
+    private readonly bool _generateSources;
 
-    public ProjectExporter(ExporterSettings settings) => _settings = settings;
+    public ProjectExporter(ExporterSettings settings)
+    {
+        _settings = settings;
+        _generateSources = settings.GenerateSources;
+    }
+
+    /// <summary>Für die Übernahme: nur Objekt-Export einer bereits geöffneten CPU.</summary>
+    public ProjectExporter(bool generateSources) => _generateSources = generateSources;
+
+    /// <summary>Exportiert Variablentabellen, PLC-Datentypen und Bausteine einer CPU nach <paramref name="root"/>.</summary>
+    public void ExportPlcObjects(PlcSoftware plc, string root, List<ExportedObject> into)
+    {
+        ExportTagTables(plc.TagTableGroup, "", root, into);
+        ExportTypes(plc, plc.TypeGroup, "", root, into);
+        ExportBlocks(plc, plc.BlockGroup, "", root, into);
+    }
 
     public int Run()
     {
-        PrepareOutputDir();
+        var settings = _settings ?? throw new InvalidOperationException("Keine Exporteinstellungen.");
+        PrepareOutputDir(settings);
 
         var total = Stopwatch.StartNew();
         var manifest = new ExportManifest
         {
-            ProjectPath = _settings.ProjectPath,
+            ProjectPath = settings.ProjectPath,
             TiaVersion = "V20",
             ExporterVersion = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "",
             ExportedAtUtc = DateTime.UtcNow,
         };
 
-        Log($"Starte TIA Portal V20 ({(_settings.WithUserInterface ? "mit" : "ohne")} Oberfläche) …");
-        using var tia = new TiaPortal(_settings.WithUserInterface ? TiaPortalMode.WithUserInterface : TiaPortalMode.WithoutUserInterface);
+        Log($"Starte TIA Portal V20 ({(settings.WithUserInterface ? "mit" : "ohne")} Oberfläche) …");
+        using var tia = new TiaPortal(settings.WithUserInterface ? TiaPortalMode.WithUserInterface : TiaPortalMode.WithoutUserInterface);
 
         var sw = Stopwatch.StartNew();
         string? retrieveDir = null;
         Project project;
-        if (_settings.IsArchive)
+        if (settings.IsArchive)
         {
             retrieveDir = Path.Combine(Path.GetTempPath(), "TiaSync", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(retrieveDir);
             Log($"Entpacke Archiv nach {retrieveDir} …");
-            project = tia.Projects.Retrieve(new FileInfo(_settings.ProjectPath), new DirectoryInfo(retrieveDir));
+            project = tia.Projects.Retrieve(new FileInfo(settings.ProjectPath), new DirectoryInfo(retrieveDir));
         }
         else
         {
-            Log($"Öffne {_settings.ProjectPath} …");
-            project = tia.Projects.Open(new FileInfo(_settings.ProjectPath));
+            Log($"Öffne {settings.ProjectPath} …");
+            project = tia.Projects.Open(new FileInfo(settings.ProjectPath));
         }
         manifest.ProjectName = project.Name;
         manifest.Timings.OpenMs = sw.ElapsedMilliseconds;
@@ -69,17 +86,15 @@ internal sealed class ProjectExporter
                 var plcExport = new PlcExport { Name = plc.Name, Folder = UniqueFolder(Sanitize(plc.Name), usedFolders) };
                 Log($"CPU '{plc.Name}'");
 
-                if (_settings.Compile)
+                if (settings.Compile)
                 {
                     plcExport.Compile = Compile(plc);
                     manifest.Timings.CompileMs += plcExport.Compile.DurationMs;
                 }
 
                 sw.Restart();
-                var root = Path.Combine(_settings.OutputDir, plcExport.Folder);
-                ExportTagTables(plc.TagTableGroup, "", root, plcExport.Objects);
-                ExportTypes(plc, plc.TypeGroup, "", root, plcExport.Objects);
-                ExportBlocks(plc, plc.BlockGroup, "", root, plcExport.Objects);
+                var root = Path.Combine(settings.OutputDir, plcExport.Folder);
+                ExportPlcObjects(plc, root, plcExport.Objects);
                 manifest.Timings.ExportMs += sw.ElapsedMilliseconds;
 
                 var failed = plcExport.Objects.Count(o => o.Error != null);
@@ -102,16 +117,16 @@ internal sealed class ProjectExporter
         }
 
         manifest.Timings.TotalMs = total.ElapsedMilliseconds;
-        ManifestStore.Write(manifest, _settings.OutputDir);
+        ManifestStore.Write(manifest, settings.OutputDir);
         Log($"Fertig in {total.Elapsed.TotalSeconds:F1} s (Öffnen {manifest.Timings.OpenMs / 1000.0:F1} s, " +
             $"Übersetzen {manifest.Timings.CompileMs / 1000.0:F1} s, Export {manifest.Timings.ExportMs / 1000.0:F1} s)");
-        Log($"Export: {_settings.OutputDir}");
+        Log($"Export: {settings.OutputDir}");
         return 0;
     }
 
     // ---------- Übersetzen ----------
 
-    private static CompileSummary Compile(PlcSoftware plc)
+    internal static CompileSummary Compile(PlcSoftware plc)
     {
         var sw = Stopwatch.StartNew();
         var summary = new CompileSummary();
@@ -181,7 +196,7 @@ internal sealed class ProjectExporter
                 type.Export(PrepareFile(root, rel + ".xml"), Siemens.Engineering.ExportOptions.WithDefaults);
                 o.XmlFile = rel + ".xml";
             });
-            if (o.Error == null && _settings.GenerateSources && o.IsKnowHowProtected != true)
+            if (o.Error == null && _generateSources && o.IsKnowHowProtected != true)
                 GenerateSource(plc, type as IGenerateSource, root, rel + ".udt", o);
             into.Add(o);
         }
@@ -216,7 +231,7 @@ internal sealed class ProjectExporter
             });
 
             var ext = SourceExtension(block, o.Language);
-            if (o.Error == null && _settings.GenerateSources && ext != null && o.IsKnowHowProtected != true)
+            if (o.Error == null && _generateSources && ext != null && o.IsKnowHowProtected != true)
                 GenerateSource(plc, block as IGenerateSource, root, rel + ext, o);
 
             into.Add(o);
@@ -269,13 +284,13 @@ internal sealed class ProjectExporter
 
     // ---------- Hilfsfunktionen ----------
 
-    private void PrepareOutputDir()
+    private static void PrepareOutputDir(ExporterSettings settings)
     {
-        var dir = _settings.OutputDir;
+        var dir = settings.OutputDir;
         if (Directory.Exists(dir) && Directory.EnumerateFileSystemEntries(dir).Any())
         {
             var isOldExport = File.Exists(Path.Combine(dir, ExportManifest.FileName));
-            if (!isOldExport && !_settings.Force)
+            if (!isOldExport && !settings.Force)
                 throw new IOException($"Exportordner '{dir}' ist nicht leer und enthält keinen früheren Export. " +
                                       "Anderen Ordner wählen oder --force angeben.");
             foreach (var sub in Directory.GetDirectories(dir)) Directory.Delete(sub, true);
@@ -317,7 +332,7 @@ internal sealed class ProjectExporter
 
     private static string Combine(string groupPath, string name) => groupPath.Length == 0 ? name : groupPath + "/" + name;
 
-    private static string Sanitize(string name)
+    internal static string Sanitize(string name)
     {
         var invalid = Path.GetInvalidFileNameChars();
         var chars = name.Select(c => invalid.Contains(c) ? '_' : c).ToArray();

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Xml.Linq;
 using DiffPlex.DiffBuilder;
 using DiffPlex.DiffBuilder.Model;
+using TiaSync.Core.Baseline;
 using TiaSync.Core.Model;
 
 namespace TiaSync.Core.Comparison;
@@ -17,8 +18,14 @@ public sealed class ComparisonEngine
 {
     private const int MaxDiffLines = 400;
     private readonly CompareRules _rules;
+    private readonly string? _baselineDir;
 
-    public ComparisonEngine(CompareRules? rules = null) => _rules = rules ?? new CompareRules();
+    /// <param name="baselineDir">Ordner mit den Basislinien der Anlagen; null = ohne Basislinie.</param>
+    public ComparisonEngine(CompareRules? rules = null, string? baselineDir = null)
+    {
+        _rules = rules ?? new CompareRules();
+        _baselineDir = baselineDir;
+    }
 
     public MultiComparison CompareAll(string masterDir, IEnumerable<string> targetDirs)
     {
@@ -75,7 +82,34 @@ public sealed class ComparisonEngine
             pc.Objects.Add(oc);
         }
 
+        if (_baselineDir != null)
+            ApplyBaseline(pc, target.ProjectName, mRoot, mObjects, tRoot, tObjects);
+
         return pc;
+    }
+
+    private void ApplyBaseline(ProjectComparison pc, string plantProject,
+        string mRoot, Dictionary<string, ExportedObject> mObjects, string tRoot, Dictionary<string, ExportedObject> tObjects)
+    {
+        var baseline = BaselineStore.Load(_baselineDir!, plantProject);
+        if (baseline.Entries.Count == 0)
+        {
+            pc.Warnings.Add("Noch keine Basislinie für diese Anlage (erste Übernahme steht aus).");
+            return;
+        }
+
+        foreach (var oc in pc.Objects)
+        {
+            if (oc.Status is DiffStatus.Excluded or DiffStatus.NotComparable || !baseline.Entries.TryGetValue(oc.Key, out var entry))
+                continue;
+            mObjects.TryGetValue(oc.Key, out var m);
+            tObjects.TryGetValue(oc.Key, out var t);
+            var mFp = m != null ? Fingerprint.Of(mRoot, m) : null;
+            var tFp = t != null ? Fingerprint.Of(tRoot, t) : null;
+            oc.Baseline = BaselineStore.Evaluate(entry.MasterFingerprint, mFp, tFp);
+            if (oc.Baseline is BaselineState.PlantChanged or BaselineState.BothChanged)
+                oc.Details.Add(oc.Baseline.German() + $" (letzte Übernahme {entry.AppliedAtUtc.ToLocalTime():dd.MM.yyyy HH:mm})");
+        }
     }
 
     private bool IsExcludedFailsafe(ExportedObject o) => _rules.ExcludeFailsafe && IsFailsafe(o);

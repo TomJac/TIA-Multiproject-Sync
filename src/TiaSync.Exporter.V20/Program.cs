@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Runtime.CompilerServices;
 
 namespace TiaSync.Exporter;
@@ -15,6 +16,11 @@ internal static class Program
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static int Run(string[] args)
     {
+        if (args.Length > 0 && args[0] == "apply")
+            return RunApply(args.Skip(1).ToArray());
+        if (args.Length > 0 && args[0] == "export")
+            args = args.Skip(1).ToArray();
+
         ExporterSettings? settings;
         try
         {
@@ -39,9 +45,40 @@ internal static class Program
             return 3;
         }
 
+        return Guarded(() => new ProjectExporter(settings).Run());
+    }
+
+    private static int RunApply(string[] args)
+    {
+        ApplySettings? settings;
         try
         {
-            return new ProjectExporter(settings).Run();
+            settings = ApplySettings.Parse(args, out var error);
+            if (settings == null)
+            {
+                if (error != null) Console.Error.WriteLine(error);
+                Console.WriteLine(ApplySettings.Help);
+                return error == null ? 0 : 2;
+            }
+        }
+        catch (ArgumentException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 2;
+        }
+        if (OpennessResolver.ApiDirectory == null)
+        {
+            Console.Error.WriteLine("Siemens.Engineering.dll (TIA Portal V20 Openness) wurde nicht gefunden.");
+            return 3;
+        }
+        return Guarded(() => new ProjectApplier(settings).Run());
+    }
+
+    private static int Guarded(Func<int> action)
+    {
+        try
+        {
+            return action();
         }
         catch (Exception ex)
         {
