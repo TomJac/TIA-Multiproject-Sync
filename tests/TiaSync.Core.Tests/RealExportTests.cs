@@ -52,3 +52,24 @@ public class RealExportTests
         Assert.Equal(DiffStatus.Equal, all["Main_Safety_RTG1"].Status);
     }
 }
+
+public class RealExportL1Tests
+{
+    private static string Sample(string name) => Path.Combine(AppContext.BaseDirectory, "samples", "echt", name);
+
+    [Fact]
+    public void L1_ChangesMadeInTia_AreFound()
+    {
+        var pc = new ComparisonEngine().CompareAll(Sample("Master"), new[] { Sample("L1") }).Targets.Single();
+        var r = pc.Objects.ToDictionary(o => o.Name);
+
+        Assert.Equal("PLC_2", pc.TargetPlc);
+        Assert.Equal(DiffStatus.Different, r["DB_Parameter"].Status);
+        Assert.Contains(r["DB_Parameter"].DiffLines, l => l == "+ abc : Bool;");
+        Assert.Equal(DiffStatus.OnlyInTarget, r["a"].Status);
+        Assert.Equal(DiffStatus.NotComparable, r["FC_CountBits"].Status);
+        Assert.Contains(r["FC_CountBits"].Details, d => d.Contains("inkonsistent"));
+        Assert.Contains(pc.Warnings, w => w.Contains("nicht fehlerfrei"));
+        Assert.Equal(10, r.Values.Count(o => o.Status == DiffStatus.Equal));
+    }
+}

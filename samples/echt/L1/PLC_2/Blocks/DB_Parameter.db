@@ -1,0 +1,15 @@
+﻿DATA_BLOCK "DB_Parameter"
+TITLE = Globale Anlagenparameter
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+//Zentral gepflegte, remanente Parameter der Anlage.
+//Wird z.B. von OB1 an die Instanzen von FB_Motor, FB_TwoPointControl usw. uebergeben.
+   VAR 
+      abc : Bool;
+   END_VAR
+
+
+BEGIN
+
+END_DATA_BLOCK
+

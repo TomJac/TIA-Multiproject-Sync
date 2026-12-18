@@ -139,8 +139,8 @@ public sealed class ComparisonEngine
         if (m.Error != null || t.Error != null)
         {
             oc.Status = DiffStatus.NotComparable;
-            if (m.Error != null) oc.Details.Add("Export Master: " + m.Error);
-            if (t.Error != null) oc.Details.Add("Export Anlage: " + t.Error);
+            if (m.Error != null) oc.Details.Add("Export Master: " + ExplainExportError(m.Error));
+            if (t.Error != null) oc.Details.Add("Export Anlage: " + ExplainExportError(t.Error));
             return;
         }
         if (m.IsKnowHowProtected == true || t.IsKnowHowProtected == true)
@@ -183,6 +183,17 @@ public sealed class ComparisonEngine
 
         oc.Status = DiffStatus.NotComparable;
         oc.Details.Add("Exportdatei fehlt");
+    }
+
+    /// <summary>Bekannte Openness-Fehlermeldungen in verständliche Hinweise übersetzen.</summary>
+    public static string ExplainExportError(string error)
+    {
+        if (error.IndexOf("Inconsistent blocks", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            error.IndexOf("inkonsistent", StringComparison.OrdinalIgnoreCase) >= 0)
+            return "Baustein ist inkonsistent (Übersetzungsfehler im Projekt) und lässt sich nicht exportieren. Fehler in TIA beheben und neu exportieren.";
+        if (error.IndexOf("not permitted", StringComparison.OrdinalIgnoreCase) >= 0)
+            return "Export von TIA nicht erlaubt (z. B. Know-how-Schutz oder Systembaustein).";
+        return error.Trim();
     }
 
     private static string? Resolve(string root, string? relative)

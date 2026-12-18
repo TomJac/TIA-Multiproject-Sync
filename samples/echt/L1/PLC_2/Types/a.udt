@@ -1,0 +1,8 @@
+﻿TYPE "a"
+VERSION : 0.1
+   STRUCT
+      asd : Bool;
+   END_STRUCT;
+
+END_TYPE
+

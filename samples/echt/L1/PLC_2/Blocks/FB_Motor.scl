@@ -1,0 +1,88 @@
+﻿FUNCTION_BLOCK "FB_Motor"
+TITLE = Motorsteuerung mit Rueckmeldeueberwachung
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+//Direktstarter fuer einen Motor:
+// - Start per Flanke, Stopp/Freigabe pegelgesteuert
+// - Ueberwachung der Schuetzrueckmeldung und des Motorschutzes
+// - Stoerung wird gespeichert und mit steigender Flanke an "ack" quittiert
+//faultCode: 16#0001 = Rueckmeldung fehlt
+//           16#0002 = Rueckmeldung ohne Ansteuerung
+//           16#0004 = Motorschutz ausgeloest
+   VAR_INPUT 
+      start : Bool;   // Startbefehl (steigende Flanke)
+      stop : Bool;   // Stoppbefehl (TRUE = Stopp)
+      release : Bool := TRUE;   // Freigabe / Verriegelung (FALSE = Aus)
+      feedback : Bool;   // Rueckmeldung Schuetz
+      motorProtection : Bool := TRUE;   // Motorschutzschalter OK (TRUE = OK)
+      ack : Bool;   // Stoerung quittieren (steigende Flanke)
+      feedbackTime : Time := T#2S;   // Ueberwachungszeit Rueckmeldung
+   END_VAR
+
+   VAR_OUTPUT 
+      contactor : Bool;   // Ansteuerung Schuetz
+      running : Bool;   // Motor laeuft (angesteuert und Rueckmeldung da)
+      fault : Bool;   // Sammelstoerung
+      faultCode : Word;   // Stoerungscode (bitweise)
+   END_VAR
+
+   VAR 
+      statCmdOn : Bool;
+      statFaultCode : Word;
+      instRtStart {InstructionName := 'R_TRIG'; LibVersion := '1.0'} : R_TRIG;
+      instRtAck {InstructionName := 'R_TRIG'; LibVersion := '1.0'} : R_TRIG;
+      instTonFbMissing {InstructionName := 'TON_TIME'; LibVersion := '1.0'} : TON_TIME;
+      instTonFbUnexpected {InstructionName := 'TON_TIME'; LibVersion := '1.0'} : TON_TIME;
+   END_VAR
+
+
+BEGIN
+	
+	REGION Flankenauswertung
+	    #instRtStart(CLK := #start);
+	    #instRtAck(CLK := #ack);
+	END_REGION
+	
+	REGION Quittierung
+	    IF #instRtAck.Q THEN
+	        #statFaultCode := W#16#0000;
+	    END_IF;
+	END_REGION
+	
+	REGION Ueberwachung
+	    #instTonFbMissing(IN := #statCmdOn AND NOT #feedback,
+	                      PT := #feedbackTime);
+	    #instTonFbUnexpected(IN := NOT #statCmdOn AND #feedback,
+	                         PT := #feedbackTime);
+	    
+	    IF #instTonFbMissing.Q THEN
+	        #statFaultCode := #statFaultCode OR W#16#0001;
+	    END_IF;
+	    
+	    IF #instTonFbUnexpected.Q THEN
+	        #statFaultCode := #statFaultCode OR W#16#0002;
+	    END_IF;
+	    
+	    IF NOT #motorProtection THEN
+	        #statFaultCode := #statFaultCode OR W#16#0004;
+	    END_IF;
+	END_REGION
+	
+	REGION Steuerlogik
+	    // Stopp hat Vorrang vor Start
+	    IF #stop OR NOT #release OR (#statFaultCode <> W#16#0000) THEN
+	        #statCmdOn := FALSE;
+	    ELSIF #instRtStart.Q THEN
+	        #statCmdOn := TRUE;
+	    END_IF;
+	END_REGION
+	
+	REGION Ausgaenge
+	    #contactor := #statCmdOn;
+	    #running := #statCmdOn AND #feedback;
+	    #fault := (#statFaultCode <> W#16#0000);
+	    #faultCode := #statFaultCode;
+	END_REGION
+	
+END_FUNCTION_BLOCK
+
