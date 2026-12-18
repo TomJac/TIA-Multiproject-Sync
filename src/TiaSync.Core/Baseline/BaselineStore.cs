@@ -12,6 +12,7 @@ namespace TiaSync.Core.Baseline;
 /// </summary>
 public sealed class PlantBaseline
 {
+    /// <summary>Schlüssel der Anlage: normalisierter Projektpfad (siehe <see cref="BaselineStore.KeyFor"/>).</summary>
     public string PlantProject { get; set; } = "";
     public Dictionary<string, BaselineEntry> Entries { get; set; } = new(StringComparer.Ordinal);
 }
@@ -40,14 +41,29 @@ public enum BaselineState
 
 public static class BaselineStore
 {
-    public static string PathFor(string baselineDir, string plantProject) =>
-        Path.Combine(baselineDir, Sanitize(plantProject) + ".json");
-
-    public static PlantBaseline Load(string baselineDir, string plantProject)
+    /// <summary>
+    /// Die Basislinie hängt am Projektpfad, nicht am Namen: zwei Projekte namens "L1" an verschiedenen Orten
+    /// (z. B. Original und Testkopie) haben getrennte Basislinien.
+    /// </summary>
+    public static string KeyFor(ExportManifest plant)
     {
-        var path = PathFor(baselineDir, plantProject);
-        if (!File.Exists(path)) return new PlantBaseline { PlantProject = plantProject };
-        return ManifestStore.Deserialize<PlantBaseline>(File.ReadAllText(path)) ?? new PlantBaseline { PlantProject = plantProject };
+        if (string.IsNullOrWhiteSpace(plant.ProjectPath)) return plant.ProjectName;
+        return plant.ProjectPath.Trim().Replace('\\', '/').ToLowerInvariant();
+    }
+
+    public static string PathFor(string baselineDir, string plantKey)
+    {
+        var readable = plantKey.Contains("/")
+            ? Path.GetFileNameWithoutExtension(plantKey.Substring(plantKey.LastIndexOf('/') + 1))
+            : plantKey;
+        return Path.Combine(baselineDir, $"{Sanitize(readable)}_{ShortHash(plantKey)}.json");
+    }
+
+    public static PlantBaseline Load(string baselineDir, string plantKey)
+    {
+        var path = PathFor(baselineDir, plantKey);
+        if (!File.Exists(path)) return new PlantBaseline { PlantProject = plantKey };
+        return ManifestStore.Deserialize<PlantBaseline>(File.ReadAllText(path)) ?? new PlantBaseline { PlantProject = plantKey };
     }
 
     public static void Save(string baselineDir, PlantBaseline baseline)
@@ -81,6 +97,13 @@ public static class BaselineStore
         BaselineState.InSync => "wie Basislinie",
         _ => "",
     };
+
+    private static string ShortHash(string text)
+    {
+        using var sha = System.Security.Cryptography.SHA256.Create();
+        var bytes = sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(text));
+        return BitConverter.ToString(bytes, 0, 4).Replace("-", "").ToLowerInvariant();
+    }
 
     private static string Sanitize(string name)
     {

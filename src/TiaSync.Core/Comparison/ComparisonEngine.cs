@@ -83,15 +83,15 @@ public sealed class ComparisonEngine
         }
 
         if (_baselineDir != null)
-            ApplyBaseline(pc, target.ProjectName, mRoot, mObjects, tRoot, tObjects);
+            ApplyBaseline(pc, BaselineStore.KeyFor(target), mRoot, mObjects, tRoot, tObjects);
 
         return pc;
     }
 
-    private void ApplyBaseline(ProjectComparison pc, string plantProject,
+    private void ApplyBaseline(ProjectComparison pc, string plantKey,
         string mRoot, Dictionary<string, ExportedObject> mObjects, string tRoot, Dictionary<string, ExportedObject> tObjects)
     {
-        var baseline = BaselineStore.Load(_baselineDir!, plantProject);
+        var baseline = BaselineStore.Load(_baselineDir!, plantKey);
         if (baseline.Entries.Count == 0)
         {
             pc.Warnings.Add("Noch keine Basislinie für diese Anlage (erste Übernahme steht aus).");

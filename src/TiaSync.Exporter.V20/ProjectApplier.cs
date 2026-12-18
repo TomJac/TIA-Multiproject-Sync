@@ -121,7 +121,7 @@ internal sealed class ProjectApplier
             Log("Projekt gespeichert.");
 
             // 5. Basislinie
-            UpdateBaseline(project.Name, master, plan);
+            UpdateBaseline(BaselineStore.KeyFor(plantManifest), master, plan);
             return Finish(log, 0);
         }
         finally
@@ -201,9 +201,9 @@ internal sealed class ProjectApplier
         }
     }
 
-    private void UpdateBaseline(string plantProject, ExportManifest master, TransferPlan plan)
+    private void UpdateBaseline(string plantKey, ExportManifest master, TransferPlan plan)
     {
-        var baseline = BaselineStore.Load(_s.BaselineDir, plantProject);
+        var baseline = BaselineStore.Load(_s.BaselineDir, plantKey);
         var mPlc = master.Plcs.First();
         var root = Path.Combine(_s.MasterExportDir, mPlc.Folder);
         var byKey = mPlc.Objects.GroupBy(ComparisonEngine.KeyOf).ToDictionary(g => g.Key, g => g.First());
@@ -223,7 +223,7 @@ internal sealed class ProjectApplier
             };
         }
         BaselineStore.Save(_s.BaselineDir, baseline);
-        Log($"Basislinie aktualisiert: {BaselineStore.PathFor(_s.BaselineDir, plantProject)}");
+        Log($"Basislinie aktualisiert: {BaselineStore.PathFor(_s.BaselineDir, plantKey)}");
     }
 
     // ---------- Ausgabe ----------

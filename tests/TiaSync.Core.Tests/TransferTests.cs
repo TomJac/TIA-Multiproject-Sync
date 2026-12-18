@@ -135,7 +135,8 @@ public class TransferTests
         var root = Path.Combine(masterDir, plc.Folder);
 
         // Basislinie = heutiger Master-Stand, übernommen in "Anlage_Kopie".
-        var baseline = new PlantBaseline { PlantProject = "Anlage_Kopie" };
+        var kopie = ManifestStore.Read(Sample("echt", "Anlage_Kopie"));
+        var baseline = new PlantBaseline { PlantProject = BaselineStore.KeyFor(kopie) };
         foreach (var o in plc.Objects.Where(o => o.Error == null))
             baseline.Entries[ComparisonEngine.KeyOf(o)] = new BaselineEntry { Name = o.Name, MasterFingerprint = Fingerprint.Of(root, o)! };
         BaselineStore.Save(baselineDir, baseline);
@@ -149,7 +150,7 @@ public class TransferTests
 
         // Umgekehrt: Kopie als "Master" gegen den alten Stand → Master geändert, Anlage unverändert.
         var reverse = new ComparisonEngine(null, baselineDir).Compare(Sample("echt", "Anlage_Kopie"),
-            ManifestStore.Read(Sample("echt", "Anlage_Kopie")), masterDir, WithName(master, "Anlage_Kopie"));
+            kopie, masterDir, WithPath(master, kopie.ProjectPath));
         Assert.Equal(BaselineState.MasterChanged, reverse.Objects.Single(o => o.Name == "FB_Motor").Baseline);
 
         var plan = Plan(masterDir, Sample("echt", "Anlage_Kopie"), new TransferOptions { Names = { "FB_Motor" } }, baselineDir);
@@ -157,11 +158,25 @@ public class TransferTests
         Assert.Contains(plan.Items.Single().Warnings, w => w.Contains("lokal angepasst"));
     }
 
-    private static ExportManifest WithName(ExportManifest m, string name)
+    private static ExportManifest WithPath(ExportManifest m, string projectPath)
     {
         var copy = JsonSerializer.Deserialize<ExportManifest>(JsonSerializer.Serialize(m))!;
-        copy.ProjectName = name;
+        copy.ProjectPath = projectPath;
         return copy;
+    }
+
+    [Fact]
+    public void Baseline_IsPerProjectPath_NotPerName()
+    {
+        var a = new ExportManifest { ProjectName = "L1", ProjectPath = @"C:\TIA_Projects\L1\L1.ap20" };
+        var b = new ExportManifest { ProjectName = "L1", ProjectPath = @"C:\TIA_Projects\L1_Test\L1.ap20" };
+        var same = new ExportManifest { ProjectName = "L1", ProjectPath = @"c:\tia_projects\l1\L1.AP20" };
+
+        Assert.NotEqual(BaselineStore.KeyFor(a), BaselineStore.KeyFor(b));
+        Assert.Equal(BaselineStore.KeyFor(a), BaselineStore.KeyFor(same));
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        Assert.NotEqual(BaselineStore.PathFor(dir, BaselineStore.KeyFor(a)), BaselineStore.PathFor(dir, BaselineStore.KeyFor(b)));
+        Assert.StartsWith("l1_", Path.GetFileName(BaselineStore.PathFor(dir, BaselineStore.KeyFor(a))), StringComparison.OrdinalIgnoreCase);
     }
 
     private static string CopyWithout(string sourceDir, params string[] names)
