@@ -13,6 +13,7 @@ using TiaSync.Core.Baseline;
 using TiaSync.Core.Comparison;
 using TiaSync.Core.Model;
 using TiaSync.Core.Transfer;
+using Fingerprint = TiaSync.Core.Baseline.Fingerprint;
 
 namespace TiaSync.Exporter;
 
