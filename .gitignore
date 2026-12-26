@@ -5,3 +5,6 @@ obj/
 TestResults/
 *.xlsx
 export/
+
+# Anlagenliste ist rechnerspezifisch
+anlagen.json

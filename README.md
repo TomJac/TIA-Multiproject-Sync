@@ -138,11 +138,46 @@ Plan ohne TIA aus vorhandenen Exporten anzeigen:
 `tiasync plan --master <Export Master> --target <Export Anlage> --all`.
 Basislinie im Bericht: `tiasync compare ... --baseline-dir C:\TiaSync\baseline`.
 
+## Mehrere Anlagen in einem Durchgang
+
+Alle Anlagen stehen in einer Anlagenliste `anlagen.json` im Repository-Ordner (wird nicht eingecheckt,
+Vorlage: `anlagen.beispiel.json`). Anlegen lässt sie sich so:
+
+```powershell
+dotnet run --project src\TiaSync.Cli -- batch init --master "C:\TIA_Projects\Master\Master.ap20" --scan "C:\TIA_Projects"
+```
+
+`--scan` trägt jedes `*.ap20` bis zwei Ordnerebenen tief als Anlage ein (der Master wird ausgelassen).
+Danach die Liste prüfen: Namen kürzen, nicht benötigte Anlagen mit `"Enabled": false` abschalten.
+
+| Befehl | Was passiert |
+| --- | --- |
+| `batch check` | Prüft die Liste und zeigt je Projekt, ob der letzte Export noch aktuell ist. Ohne TIA. |
+| `batch compare` | Exportiert Master und Anlagen und schreibt `C:\TiaSync\berichte\Vergleich_<Datum>.xlsx`. |
+| `batch apply --all --dry-run` | Zeigt für jede Anlage den Übernahmeplan. Ändert nichts. |
+| `batch apply --all` | Fragt einmal nach und übernimmt dann in alle Anlagen mit Unterschieden. |
+
+In VS Code: *Terminal → Aufgabe ausführen* → *Anlagen: prüfen*, *Anlagen: vergleichen*, *Anlagen: Übernahme Probelauf (alles)*.
+
+- **Parallel:** Es laufen `Parallel` (Standard 3) TIA-Portal-Instanzen gleichzeitig, je Instanz grob 3–5 GB RAM.
+  Mit `--parallel N` für einen Lauf ändern.
+- **Cache:** Ein Projekt wird nur neu exportiert, wenn es seit dem letzten Export gespeichert wurde
+  (Änderungszeiten im Projektordner, ohne `Logs`, `TMP`, `IM`, `UserFiles`) oder der Exporter neu gebaut wurde.
+  `--refresh` erzwingt den Export. Warum neu exportiert wird, steht in der Ausgabe.
+- **Auswahl:** `--only L1,L2` beschränkt einen Lauf auf diese Anlagen.
+- **Lokale Anpassungen:** Anlagen, in denen ein zu übernehmendes Objekt seit der letzten Übernahme lokal
+  geändert wurde, werden zurückgestellt. `--include-local-changes` nimmt sie trotzdem mit.
+- **Sicherheit:** Jede Anlage wird vorher gesichert und nur gespeichert, wenn Import und Übersetzen fehlerfrei
+  sind. Eine fehlgeschlagene Anlage hält die anderen nicht auf.
+- **Protokolle:** je Projekt und Lauf in `C:\TiaSync\export\_protokolle`, die Exporte in `C:\TiaSync\export\<Name>`.
+
 ## Stand
 
 - [x] Vergleich für SCL-Bausteine, DBs, UDTs (über generierte Quellen) und Variablentabellen, mit Tests
 - [x] Excel-Bericht (Übersicht als Matrix, Details mit Zeilenvergleich, Hinweise, Regeln)
 - [x] Exporter V20, auf dem PG getestet (18.12.2026), echte Exporte in `samples/echt`
 - [x] Übernahmeplan, Zusammenführen von Variablentabellen und DB-Startwerten, Basislinie (mit Tests)
-- [ ] Übernahme in TIA (`apply`): geschrieben, Test auf dem PG steht aus
-- [ ] PDF-Bericht, Laden, Oberfläche (WPF), alle Projekte parallel
+- [x] Übernahme in TIA (`apply`): auf dem PG an einer Kopie von L1 getestet (18.12.2026)
+- [x] Mehrere Anlagen: Anlagenliste, paralleler Export mit Cache, Gesamtbericht, Übernahme in alle (mit Tests,
+      auf dem PG noch nicht getestet)
+- [ ] PDF-Bericht, Laden, Oberfläche (WPF)

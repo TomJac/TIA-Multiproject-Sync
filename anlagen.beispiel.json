@@ -1,0 +1,15 @@
+{
+  "Master": "C:\\TIA_Projects\\Master\\Master.ap20",
+  "Plants": [
+    { "Name": "L1", "Project": "C:\\TIA_Projects\\L1\\L1.ap20", "Enabled": true },
+    { "Name": "L1_Test", "Project": "C:\\TIA_Projects\\L1_Test\\L1.ap20", "Enabled": true },
+    { "Name": "L2", "Project": "C:\\TIA_Projects\\L2\\L2.ap20", "Enabled": false }
+  ],
+  "ExportRoot": "C:\\TiaSync\\export",
+  "ReportDir": "C:\\TiaSync\\berichte",
+  "BackupDir": "C:\\TiaSync\\backup",
+  "BaselineDir": "C:\\TiaSync\\baseline",
+  "Rules": null,
+  "Parallel": 3,
+  "Exporter": null
+}

@@ -5,34 +5,121 @@
       "label": "build",
       "type": "process",
       "command": "dotnet",
-      "args": ["build", "${workspaceFolder}/TiaSync.sln", "-c", "Debug", "/property:GenerateFullPaths=true", "/consoleloggerparameters:NoSummary"],
+      "args": [
+        "build",
+        "${workspaceFolder}/TiaSync.sln",
+        "-c",
+        "Debug",
+        "/property:GenerateFullPaths=true",
+        "/consoleloggerparameters:NoSummary"
+      ],
       "problemMatcher": "$msCompile",
-      "group": { "kind": "build", "isDefault": true }
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
     },
     {
       "label": "build (ohne Exporter)",
       "detail": "Für Rechner ohne TIA Portal: baut nur Core, CLI und Tests.",
       "type": "process",
       "command": "dotnet",
-      "args": ["build", "${workspaceFolder}/tests/TiaSync.Core.Tests", "/property:GenerateFullPaths=true", "/consoleloggerparameters:NoSummary"],
+      "args": [
+        "build",
+        "${workspaceFolder}/tests/TiaSync.Core.Tests",
+        "/property:GenerateFullPaths=true",
+        "/consoleloggerparameters:NoSummary"
+      ],
       "problemMatcher": "$msCompile"
     },
     {
       "label": "test",
       "type": "process",
       "command": "dotnet",
-      "args": ["test", "${workspaceFolder}/tests/TiaSync.Core.Tests"],
+      "args": [
+        "test",
+        "${workspaceFolder}/tests/TiaSync.Core.Tests"
+      ],
       "problemMatcher": "$msCompile",
-      "group": { "kind": "test", "isDefault": true }
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      }
     },
     {
       "label": "Beispiel-Vergleich",
       "detail": "Vergleicht samples/Master mit den Beispiel-Anlagen und schreibt bericht.xlsx",
       "type": "process",
       "command": "dotnet",
-      "args": ["run", "--project", "${workspaceFolder}/src/TiaSync.Cli", "--", "compare",
-               "--master", "${workspaceFolder}/samples/Master", "--targets-dir", "${workspaceFolder}/samples",
-               "--out", "${workspaceFolder}/bericht.xlsx"],
+      "args": [
+        "run",
+        "--project",
+        "${workspaceFolder}/src/TiaSync.Cli",
+        "--",
+        "compare",
+        "--master",
+        "${workspaceFolder}/samples/Master",
+        "--targets-dir",
+        "${workspaceFolder}/samples",
+        "--out",
+        "${workspaceFolder}/bericht.xlsx"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Anlagen: prüfen",
+      "detail": "Prüft anlagen.json und zeigt, welche Exporte noch aktuell sind",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "${workspaceFolder}/src/TiaSync.Cli",
+        "--",
+        "batch",
+        "check",
+        "--config",
+        "${workspaceFolder}/anlagen.json"
+      ],
+      "dependsOn": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Anlagen: vergleichen",
+      "detail": "Exportiert Master und alle Anlagen (parallel, mit Cache) und schreibt den Excel-Bericht",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "${workspaceFolder}/src/TiaSync.Cli",
+        "--",
+        "batch",
+        "compare",
+        "--config",
+        "${workspaceFolder}/anlagen.json"
+      ],
+      "dependsOn": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Anlagen: Übernahme Probelauf (alles)",
+      "detail": "Zeigt für jede Anlage, was übernommen würde. Ändert nichts.",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "${workspaceFolder}/src/TiaSync.Cli",
+        "--",
+        "batch",
+        "apply",
+        "--all",
+        "--dry-run",
+        "--config",
+        "${workspaceFolder}/anlagen.json"
+      ],
+      "dependsOn": "build",
       "problemMatcher": []
     }
   ]

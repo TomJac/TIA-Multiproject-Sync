@@ -10,6 +10,8 @@ internal static class Program
     {
         // Muss vor jedem Zugriff auf Siemens.Engineering passieren, deshalb liegt die Arbeit in Run().
         OpennessResolver.Register();
+        // Im Batch liest tiasync die Ausgabe als UTF-8 mit (sonst kommen Umlaute verstümmelt in den Protokollen an).
+        if (Console.IsOutputRedirected) Console.OutputEncoding = new System.Text.UTF8Encoding(false);
         return Run(args);
     }
 

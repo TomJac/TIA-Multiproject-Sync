@@ -19,6 +19,7 @@ try
         "compare" => Compare(args.Skip(1).ToArray()),
         "rules" => WriteRules(args.Skip(1).ToArray()),
         "plan" => Plan(args.Skip(1).ToArray()),
+        "batch" => BatchCommands.Run(args.Skip(1).ToArray()),
         _ => Fail($"Unbekannter Befehl '{args[0]}'."),
     };
 }
@@ -148,5 +149,8 @@ static void PrintHelp()
 
         tiasync rules [--out <regeln.json>]
             Schreibt das Standard-Regelwerk als Vorlage.
+
+        Mehrere Anlagen in einem Durchgang (exportiert selbst über TIA Portal):
         """);
+    Console.WriteLine(BatchCommands.Help);
 }

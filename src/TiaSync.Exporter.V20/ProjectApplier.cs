@@ -138,7 +138,12 @@ internal sealed class ProjectApplier
     private string Backup(Project project)
     {
         Directory.CreateDirectory(_s.BackupDir);
-        var name = $"{ProjectExporter.Sanitize(project.Name)}_{DateTime.Now:yyyyMMdd_HHmmss}";
+        // Ordnername dazu: Kopien heißen intern oft gleich (L1 und L1_Test) und laufen im Batch gleichzeitig.
+        var folder = Path.GetFileName(Path.GetDirectoryName(_s.ProjectPath)) ?? "";
+        var label = folder.Length == 0 || folder.Equals(project.Name, StringComparison.OrdinalIgnoreCase)
+            ? project.Name
+            : $"{folder}_{project.Name}";
+        var name = $"{ProjectExporter.Sanitize(label)}_{DateTime.Now:yyyyMMdd_HHmmss}";
         var before = new HashSet<string>(Directory.GetFiles(_s.BackupDir), StringComparer.OrdinalIgnoreCase);
         project.Archive(new DirectoryInfo(_s.BackupDir), name + ".zap20", ProjectArchivationMode.Compressed);
         var created = Directory.GetFiles(_s.BackupDir).FirstOrDefault(f => !before.Contains(f));

@@ -8,13 +8,14 @@ namespace TiaSync.Cli;
 /// <summary>Schreibt das Vergleichsergebnis als Excel-Datei: Matrix, Details, Hinweise, Regeln.</summary>
 public static class ExcelReport
 {
-    public static void Write(MultiComparison result, CompareRules rules, string path)
+    public static void Write(MultiComparison result, CompareRules rules, string path, IReadOnlyList<TiaSync.Core.Batch.ExportStatus>? exports = null)
     {
         using var wb = new XLWorkbook();
         WriteMatrix(wb, result);
         WriteDetails(wb, result);
         WriteWarnings(wb, result);
         WriteRules(wb, rules);
+        if (exports != null) WriteExports(wb, exports);
         wb.SaveAs(path);
     }
 
@@ -144,6 +145,35 @@ public static class ExcelReport
                 ws.Cell(r, 4).Value = w;
                 r++;
             }
+        }
+        ws.Columns().AdjustToContents();
+    }
+
+    private static void WriteExports(XLWorkbook wb, IReadOnlyList<TiaSync.Core.Batch.ExportStatus> exports)
+    {
+        var ws = wb.Worksheets.Add("Exporte");
+        string[] cols = { "Name", "Projekt", "Export", "Dauer", "Grund", "Exportordner", "Protokoll" };
+        for (var c = 0; c < cols.Length; c++) ws.Cell(1, c + 1).Value = cols[c];
+        ws.Row(1).Style.Font.Bold = true;
+        var r = 2;
+        foreach (var e in exports)
+        {
+            ws.Cell(r, 1).Value = e.IsMaster ? "Master" : e.Name;
+            ws.Cell(r, 2).Value = e.Project;
+            ws.Cell(r, 3).Value = e.Outcome switch
+            {
+                TiaSync.Core.Batch.ExportOutcome.Reused => "aus Cache",
+                TiaSync.Core.Batch.ExportOutcome.Exported => "neu exportiert",
+                TiaSync.Core.Batch.ExportOutcome.Failed => "Fehler",
+                _ => "übersprungen",
+            };
+            if (e.Outcome == TiaSync.Core.Batch.ExportOutcome.Failed)
+                ws.Cell(r, 3).Style.Fill.BackgroundColor = Color(DiffStatus.Different);
+            ws.Cell(r, 4).Value = e.Job != null ? TiaSync.Core.Batch.JobRunner.Format(e.Job.Duration) : "";
+            ws.Cell(r, 5).Value = e.Reason;
+            ws.Cell(r, 6).Value = e.ExportDir;
+            ws.Cell(r, 7).Value = e.Job?.LogFile ?? "";
+            r++;
         }
         ws.Columns().AdjustToContents();
     }
