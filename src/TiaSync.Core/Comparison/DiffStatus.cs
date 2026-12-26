@@ -35,6 +35,19 @@ public static class DiffStatusText
         _ => s.ToString(),
     };
 
+    /// <summary>Farbe für Bericht und Oberfläche (HTML-Hex).</summary>
+    public static string ColorHex(this DiffStatus s) => s switch
+    {
+        DiffStatus.Equal => "#C6EFCE",
+        DiffStatus.Cosmetic => "#DDEBF7",
+        DiffStatus.StartValuesOnly => "#FFEB9C",
+        DiffStatus.Different => "#FFC7CE",
+        DiffStatus.MissingInTarget => "#F8CBAD",
+        DiffStatus.OnlyInTarget => "#E4DFEC",
+        DiffStatus.NotComparable => "#BFBFBF",
+        _ => "#F2F2F2",
+    };
+
     /// <summary>Gilt das Ergebnis als Handlungsbedarf (für Zusammenfassungen und Filter)?</summary>
     public static bool NeedsAttention(this DiffStatus s) =>
         s is DiffStatus.Different or DiffStatus.MissingInTarget or DiffStatus.OnlyInTarget

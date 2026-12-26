@@ -2,6 +2,15 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "Oberfläche (TIA Multiprojekt Sync)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/TiaSync.App/bin/Debug/net8.0/TiaSync.dll",
+      "cwd": "${workspaceFolder}",
+      "console": "internalConsole"
+    },
+    {
       "name": "Exporter V20 (Projekt exportieren)",
       "type": "clr",
       "request": "launch",

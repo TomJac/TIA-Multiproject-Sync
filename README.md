@@ -13,7 +13,10 @@ Konzept, offene Punkte und Phasenplan: siehe Konzeptdokument im Projekt.
 | `src/TiaSync.Core` | .NET Standard 2.0 | Exportformat (`manifest.json`), Normalisierung, Vergleich, Regelwerk. Braucht kein TIA Portal. |
 | `src/TiaSync.Exporter.V20` | .NET Framework 4.8, x64 | Öffnet ein Projekt über TIA Portal Openness V20, übersetzt und exportiert. Nur auf einem Rechner mit TIA Portal V20. |
 | `src/TiaSync.Cli` | .NET 8 | Kommandozeile `tiasync`: vergleicht Exportordner und schreibt einen Excel-Bericht. |
+| `src/TiaSync.Reporting` | .NET 8 | Excel-Bericht und Suche des Exporters, gemeinsam für Kommandozeile und Oberfläche. |
+| `src/TiaSync.App` | .NET 8 (Avalonia) | Oberfläche `TiaSync.exe`: Anlagenliste, Vergleichsmatrix, Übernahme. |
 | `tests/TiaSync.Core.Tests` | .NET 8 | Automatische Tests auf den Beispieldaten in `samples/`. |
+| `tests/TiaSync.App.Tests` | .NET 8 | Tests der Oberfläche ohne Bildschirm. |
 
 Ablauf: **Exportieren** (je Projekt einmal, mit TIA) → **Vergleichen** (ohne TIA, beliebig oft, schnell).
 
@@ -138,6 +141,26 @@ Plan ohne TIA aus vorhandenen Exporten anzeigen:
 `tiasync plan --master <Export Master> --target <Export Anlage> --all`.
 Basislinie im Bericht: `tiasync compare ... --baseline-dir C:\TiaSync\baseline`.
 
+## Oberfläche
+
+```powershell
+dotnet run --project src\TiaSync.App
+```
+
+In VS Code: *Terminal → Aufgabe ausführen → Oberfläche starten* oder `F5` → *Oberfläche (TIA Multiprojekt Sync)*.
+
+- **Anlagen:** Master-Projekt, Exportordner, Anzahl gleichzeitiger TIA-Instanzen und die Anlagen (aktiv, Name, Projekt).
+  *Ordner durchsuchen* trägt alle Projekte eines Ordners ein, *Prüfen* zeigt, welche Exporte noch aktuell sind.
+  Die Liste wird als `anlagen.json` gespeichert (dieselbe Datei wie bei `tiasync batch`).
+- **Vergleichen** exportiert Master und Anlagen (mit Cache) und zeigt die Matrix: Zeilen = Objekte, Spalten = Anlagen,
+  farbig wie im Excel-Bericht. Ein Klick auf eine Zelle zeigt rechts den Zeilenvergleich. ⚠ heißt: seit der letzten
+  Übernahme in der Anlage lokal geändert. Der Excel-Bericht wird bei jedem Vergleich mit geschrieben.
+- **Übernahme:** links die Objekte ankreuzen (oder *Abweichende auswählen*), oben die Anlagen. *Probelauf* zeigt den Plan,
+  *Übernehmen…* zeigt ihn noch einmal und fragt nach. Danach wird automatisch neu verglichen.
+
+Die Oberfläche ist mit Avalonia gebaut (XAML wie WPF). Sie baut mit dem normalen dotnet-SDK und läuft unter Windows
+wie eine gewöhnliche Desktop-Anwendung; die Tests in `tests/TiaSync.App.Tests` laufen ohne Bildschirm.
+
 ## Mehrere Anlagen in einem Durchgang
 
 Alle Anlagen stehen in einer Anlagenliste `anlagen.json` im Repository-Ordner (wird nicht eingecheckt,
@@ -183,4 +206,5 @@ In VS Code: *Terminal → Aufgabe ausführen* → *Anlagen: prüfen*, *Anlagen: 
 - [x] Übernahme in TIA (`apply`): auf dem PG an einer Kopie von L1 getestet (18.12.2026)
 - [x] Mehrere Anlagen: Anlagenliste, paralleler Export mit Cache, Gesamtbericht, Übernahme in alle (mit Tests,
       auf dem PG noch nicht getestet)
-- [ ] PDF-Bericht, Laden, Oberfläche (WPF)
+- [x] Oberfläche: Anlagenliste, Vergleichsmatrix, Detailvergleich, Übernahme (auf dem PG noch nicht getestet)
+- [ ] PDF-Bericht, Laden

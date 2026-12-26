@@ -2,6 +2,19 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "Oberfläche starten",
+      "detail": "Startet TIA Multiprojekt Sync (baut vorher alles, auch den Exporter)",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "${workspaceFolder}/src/TiaSync.App"
+      ],
+      "dependsOn": "build",
+      "problemMatcher": []
+    },
+    {
       "label": "build",
       "type": "process",
       "command": "dotnet",

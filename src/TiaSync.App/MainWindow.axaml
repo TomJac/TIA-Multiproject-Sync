@@ -1,0 +1,210 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TiaSync.App.ViewModels"
+        x:Class="TiaSync.App.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="TIA Multiprojekt Sync"
+        Width="1400" Height="860" MinWidth="900" MinHeight="560"
+        WindowStartupLocation="CenterScreen">
+
+  <Window.Styles>
+    <Style Selector="Button.cell">
+      <Setter Property="Width" Value="128" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Margin" Value="0,0,2,0" />
+      <Setter Property="Padding" Value="4,0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Button.cell:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Opacity" Value="0.8" />
+    </Style>
+    <Style Selector="TextBlock.mono, SelectableTextBlock.mono">
+      <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, Courier New, monospace" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel>
+    <!-- Kopfzeile -->
+    <Border DockPanel.Dock="Top" Background="#F3F5F8" BorderBrush="#D8DDE5" BorderThickness="0,0,0,1" Padding="10,8">
+      <DockPanel>
+        <StackPanel Orientation="Horizontal" Spacing="6" DockPanel.Dock="Right">
+          <CheckBox Content="neu exportieren" IsChecked="{Binding Refresh}"
+                    ToolTip.Tip="Alle Projekte frisch aus TIA exportieren, auch wenn sie seit dem letzten Export nicht gespeichert wurden." />
+          <Button Classes="primary" Content="Vergleichen" Command="{Binding CompareCommand}" MinWidth="110" />
+          <Button Content="Excel-Bericht öffnen" Command="{Binding OpenReportCommand}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <TextBlock Text="TIA Multiprojekt Sync" Classes="h" VerticalAlignment="Center" Margin="0,0,12,0" />
+          <Button Content="Anlagenliste öffnen…" Command="{Binding LoadCommand}" />
+          <Button Content="Speichern" Command="{Binding SaveCommand}" />
+          <TextBlock Text="{Binding ConfigPath}" Classes="muted" VerticalAlignment="Center" Margin="6,0,0,0" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- Statuszeile und Protokoll -->
+    <Border DockPanel.Dock="Bottom" BorderBrush="#D8DDE5" BorderThickness="0,1,0,0">
+      <DockPanel>
+        <Border DockPanel.Dock="Bottom" Background="#F3F5F8" Padding="10,4">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding Busy}" Width="120" />
+            <TextBlock Text="{Binding Status}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Border>
+        <Expander Header="Protokoll" IsExpanded="True" HorizontalAlignment="Stretch" Padding="0">
+          <TextBox x:Name="LogBox" Text="{Binding LogText}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                   Height="150" FontFamily="Consolas, Cascadia Mono, Courier New, monospace" FontSize="12" BorderThickness="0" />
+        </Expander>
+      </DockPanel>
+    </Border>
+
+    <TabControl SelectedIndex="{Binding SelectedTab}" Padding="10,6">
+      <!-- ============ Anlagen ============ -->
+      <TabItem Header="Anlagen">
+        <DockPanel>
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" Margin="0,4,0,8">
+            <TextBlock Grid.Row="0" Text="Master-Projekt" VerticalAlignment="Center" Margin="0,0,10,0" />
+            <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Master}" Watermark="C:\TIA_Projects\Master\Master.ap20" />
+            <Button Grid.Row="0" Grid.Column="2" Content="…" Command="{Binding PickMasterCommand}" Margin="6,0,0,0" />
+            <TextBlock Grid.Row="1" Text="Exportordner" VerticalAlignment="Center" Margin="0,6,10,0" />
+            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="10" Margin="0,6,0,0">
+              <TextBox Text="{Binding ExportRoot}" Width="320" />
+              <TextBlock Text="TIA-Instanzen gleichzeitig" VerticalAlignment="Center" />
+              <NumericUpDown Value="{Binding Parallel}" Minimum="1" Maximum="8" Increment="1" FormatString="0" Width="110"
+                             ToolTip.Tip="Je TIA-Instanz grob 3–5 GB Arbeitsspeicher." />
+            </StackPanel>
+          </Grid>
+
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,6">
+            <Button Content="Anlage hinzufügen…" Command="{Binding AddPlantCommand}" />
+            <Button Content="Ordner durchsuchen…" Command="{Binding ScanCommand}"
+                    ToolTip.Tip="Trägt jedes TIA-Projekt bis zwei Ordnerebenen tief als Anlage ein. Ordner mit _ am Anfang werden übersprungen." />
+            <Button Content="Entfernen" Command="{Binding RemovePlantCommand}" />
+            <Button Content="Prüfen" Command="{Binding CheckCommand}" ToolTip.Tip="Prüft die Liste und zeigt, welche Exporte noch aktuell sind. Startet kein TIA." />
+          </StackPanel>
+
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="60,170,*,260" Margin="4,0,0,2">
+            <TextBlock Text="aktiv" Classes="muted" />
+            <TextBlock Grid.Column="1" Text="Name" Classes="muted" />
+            <TextBlock Grid.Column="2" Text="Projekt" Classes="muted" />
+            <TextBlock Grid.Column="3" Text="Stand" Classes="muted" />
+          </Grid>
+          <ListBox ItemsSource="{Binding Plants}" SelectedItem="{Binding SelectedPlant}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:PlantRow">
+                <Grid ColumnDefinitions="60,170,*,260">
+                  <CheckBox IsChecked="{Binding Enabled}" />
+                  <TextBox Grid.Column="1" Text="{Binding Name}" Margin="0,0,6,0" />
+                  <TextBox Grid.Column="2" Text="{Binding Project}" Margin="0,0,6,0" />
+                  <TextBlock Grid.Column="3" Text="{Binding State}" VerticalAlignment="Center" Classes="muted" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </TabItem>
+
+      <!-- ============ Vergleich und Übernahme ============ -->
+      <TabItem Header="Vergleich und Übernahme">
+        <Grid ColumnDefinitions="*,6,440">
+          <DockPanel Grid.Column="0">
+            <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,4,0,6">
+              <CheckBox Content="nur Unterschiede" IsChecked="{Binding OnlyAttention}" Margin="0,0,12,0" />
+              <Button Content="Abweichende auswählen" Command="{Binding SelectDifferentCommand}" Margin="0,0,6,0" />
+              <Button Content="Auswahl leeren" Command="{Binding ClearSelectionCommand}" Margin="0,0,18,0" />
+              <CheckBox Content="Startwerte vom Master" IsChecked="{Binding IncludeStartValues}" Margin="0,0,12,0"
+                        ToolTip.Tip="Sonst bleiben die Startwerte der Anlage in Datenbausteinen erhalten." />
+              <CheckBox Content="lokale Anpassungen überschreiben" IsChecked="{Binding IncludeLocalChanges}" Margin="0,0,18,0"
+                        ToolTip.Tip="Sonst werden Anlagen zurückgestellt, in denen ein Objekt seit der letzten Übernahme lokal geändert wurde." />
+              <Button Content="Probelauf" Command="{Binding DryRunCommand}" Margin="0,0,6,0"
+                      ToolTip.Tip="Zeigt, was übernommen würde. Ändert nichts." />
+              <Button Classes="danger" Content="Übernehmen…" Command="{Binding ApplyCommand}"
+                      ToolTip.Tip="Fragt vorher nach. Jede Anlage wird gesichert und nur bei fehlerfreiem Übersetzen gespeichert." />
+            </WrapPanel>
+            <TextBlock DockPanel.Dock="Top" Text="{Binding MatrixSummary}" Classes="muted" Margin="0,0,0,6" />
+
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+              <StackPanel>
+                <!-- Kopf: Anlagen -->
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                  <TextBlock Text="über-&#10;nehmen" Width="56" Classes="muted" FontSize="11" VerticalAlignment="Bottom" />
+                  <TextBlock Text="Typ" Width="80" Classes="muted" VerticalAlignment="Bottom" />
+                  <TextBlock Text="Name" Width="210" Classes="muted" VerticalAlignment="Bottom" />
+                  <ItemsControl ItemsSource="{Binding Columns}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:PlantColumn">
+                        <Border Width="128" Margin="0,0,2,0" Background="#F3F5F8" Padding="4" ToolTip.Tip="{Binding Warnings}">
+                          <StackPanel>
+                            <CheckBox IsChecked="{Binding Apply}" ToolTip.Tip="In diese Anlage übernehmen">
+                              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            </CheckBox>
+                            <Border Background="{Binding AttentionBrush}" Padding="2,0" HorizontalAlignment="Left">
+                              <TextBlock Text="{Binding AttentionText}" FontSize="11" />
+                            </Border>
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+
+                <!-- Zeilen: Objekte -->
+                <ItemsControl ItemsSource="{Binding Rows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:MatrixRow">
+                      <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                        <CheckBox IsChecked="{Binding Selected}" Width="56" IsEnabled="{Binding CanTransfer}" />
+                        <TextBlock Text="{Binding TypeName}" Width="80" VerticalAlignment="Center" ToolTip.Tip="{Binding Kind}" />
+                        <TextBlock Text="{Binding Name}" Width="210" VerticalAlignment="Center" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding GroupPath}" />
+                        <ItemsControl ItemsSource="{Binding Cells}">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MatrixCell">
+                              <Button Classes="cell" Content="{Binding Text}" Background="{Binding Background}"
+                                      BorderBrush="{Binding BorderBrush}" ToolTip.Tip="{Binding Tip}" Click="OnCellClick" />
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </ScrollViewer>
+          </DockPanel>
+
+          <GridSplitter Grid.Column="1" Background="#E3E7ED" ResizeDirection="Columns" />
+
+          <!-- Details -->
+          <DockPanel Grid.Column="2" Margin="8,4,0,0">
+            <SelectableTextBlock DockPanel.Dock="Top" Text="{Binding DetailTitle}" Classes="h" TextWrapping="Wrap" />
+            <SelectableTextBlock DockPanel.Dock="Top" Text="{Binding DetailInfo}" TextWrapping="Wrap" Margin="0,4,0,6" />
+            <Border BorderBrush="#D8DDE5" BorderThickness="1">
+              <ScrollViewer HorizontalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding DetailLines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DiffLine">
+                      <Border Background="{Binding Background}" Padding="4,1">
+                        <SelectableTextBlock Text="{Binding Text}" Classes="mono" />
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Border>
+          </DockPanel>
+        </Grid>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

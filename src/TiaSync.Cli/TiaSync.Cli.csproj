@@ -10,11 +10,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="ClosedXML" Version="0.104.2" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\TiaSync.Core\TiaSync.Core.csproj" />
+    <ProjectReference Include="..\TiaSync.Reporting\TiaSync.Reporting.csproj" />
   </ItemGroup>
 
 </Project>

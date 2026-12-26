@@ -3,7 +3,7 @@ using TiaSync.Core.Baseline;
 using TiaSync.Core.Comparison;
 using TiaSync.Core.Model;
 
-namespace TiaSync.Cli;
+namespace TiaSync.Reporting;
 
 /// <summary>Schreibt das Vergleichsergebnis als Excel-Datei: Matrix, Details, Hinweise, Regeln.</summary>
 public static class ExcelReport
@@ -205,17 +205,7 @@ public static class ExcelReport
         _ => k.ToString(),
     };
 
-    private static XLColor Color(DiffStatus s) => XLColor.FromHtml(s switch
-    {
-        DiffStatus.Equal => "#C6EFCE",
-        DiffStatus.Cosmetic => "#DDEBF7",
-        DiffStatus.StartValuesOnly => "#FFEB9C",
-        DiffStatus.Different => "#FFC7CE",
-        DiffStatus.MissingInTarget => "#F8CBAD",
-        DiffStatus.OnlyInTarget => "#E4DFEC",
-        DiffStatus.NotComparable => "#BFBFBF",
-        _ => "#F2F2F2",
-    });
+    private static XLColor Color(DiffStatus s) => XLColor.FromHtml(s.ColorHex());
 
     private static string Truncate(string s, int max) => s.Length <= max ? s : s.Substring(0, max) + "\n… (gekürzt)";
 }

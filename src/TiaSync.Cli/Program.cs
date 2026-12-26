@@ -1,4 +1,5 @@
 using TiaSync.Cli;
+using TiaSync.Reporting;
 using TiaSync.Core.Comparison;
 using TiaSync.Core.Baseline;
 using TiaSync.Core.Model;
