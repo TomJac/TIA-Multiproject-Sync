@@ -160,7 +160,8 @@
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:MatrixRow">
                       <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
-                        <CheckBox IsChecked="{Binding Selected}" Width="56" IsEnabled="{Binding CanTransfer}" />
+                        <CheckBox IsChecked="{Binding Selected}" Width="56" IsEnabled="{Binding CanTransfer}"
+                                  ToolTip.Tip="{Binding TransferTip}" ToolTip.ShowOnDisabled="True" />
                         <TextBlock Text="{Binding TypeName}" Width="80" VerticalAlignment="Center" ToolTip.Tip="{Binding Kind}" />
                         <TextBlock Text="{Binding Name}" Width="210" VerticalAlignment="Center" FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding GroupPath}" />

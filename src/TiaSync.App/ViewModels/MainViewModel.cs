@@ -83,7 +83,10 @@ public sealed class MainViewModel : ObservableObject
     public string MatrixSummary => Rows.Count == 0 && _allRows.Count == 0
         ? "Noch kein Vergleich. Oben auf „Vergleichen“ klicken."
         : $"{_allRows.Count} Objekte, {_allRows.Count(r => r.NeedsAttention)} mit Handlungsbedarf, {Rows.Count} angezeigt, " +
-          $"{_allRows.Count(r => r.Selected)} zur Übernahme ausgewählt";
+          $"{_allRows.Count(r => r.Selected)} zur Übernahme ausgewählt" +
+          (_allRows.Count > 0 && !_allRows.Any(r => r.CanTransfer)
+              ? ". Nichts zu übernehmen: alle Anlagen entsprechen dem Master (Objekte nur in der Anlage werden nie übernommen)."
+              : "");
 
     public PlantRow? SelectedPlant
     {

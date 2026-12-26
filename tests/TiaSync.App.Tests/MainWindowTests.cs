@@ -1,3 +1,5 @@
+using Avalonia;
+using Avalonia.VisualTree;
 using Xunit;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -115,5 +117,56 @@ public class MainWindowTests
         var saved = TiaSync.Core.Batch.BatchConfig.Load(cfgPath);
         Assert.True(saved.Plants[0].Enabled);
         Assert.Equal(@"C:\TiaSync\backup", saved.BackupDir);
+    }
+}
+
+public class ClickTests
+{
+    [AvaloniaFact]
+    public void Checkbox_InMatrix_CanBeClicked()
+    {
+        var w = new TiaSync.App.MainWindow(load: false);
+        w.Show();
+        var vm = w.ViewModel;
+        var engine = new ComparisonEngine(new CompareRules(), null);
+        string S(params string[] p) => Path.Combine(new[] { AppContext.BaseDirectory, "samples", "echt" }.Concat(p).ToArray());
+        var master = ManifestStore.Read(S("Master"));
+        var r = new MultiComparison { MasterName = "M" };
+        var pc = engine.Compare(S("Master"), master, S("Anlage_Kopie"), ManifestStore.Read(S("Anlage_Kopie")));
+        pc.TargetName = "L1_Test";
+        r.Targets.Add(pc);
+        vm.ShowMatrix(r);
+        vm.SelectedTab = 1;
+        Dispatcher.UIThread.RunJobs();
+        w.UpdateLayout();
+        var boxes = w.GetVisualDescendants().OfType<Avalonia.Controls.CheckBox>().Where(c => c.DataContext is MatrixRow).ToList();
+        Assert.NotEmpty(boxes);
+        var box = boxes.First(b => ((MatrixRow)b.DataContext!).Name == "FB_Motor");
+        Assert.True(box.IsEnabled, "Checkbox deaktiviert");
+        var p = box.TranslatePoint(new Avalonia.Point(8, box.Bounds.Height / 2), (Avalonia.Visual)w)!.Value;
+        w.MouseDown(p, Avalonia.Input.MouseButton.Left);
+        w.MouseUp(p, Avalonia.Input.MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(((MatrixRow)box.DataContext!).Selected, "Klick hat nichts ausgewählt");
+    }
+}
+
+public class NothingToTransferTests
+{
+    [AvaloniaFact]
+    public void OnlyInPlant_IsNotSelectable_AndSummaryExplainsWhy()
+    {
+        var w = new TiaSync.App.MainWindow(load: false);
+        w.Show();
+        var row = new MultiComparison { MasterName = "M" };
+        var pc = new ProjectComparison { TargetName = "L1_Test" };
+        pc.Objects.Add(new ObjectComparison { Key = "Udt:a", Name = "a", TypeName = "UDT", Status = DiffStatus.OnlyInTarget });
+        pc.Objects.Add(new ObjectComparison { Key = "Block:fb", Name = "FB_Motor", TypeName = "FB", Status = DiffStatus.Equal });
+        row.Targets.Add(pc);
+        w.ViewModel.ShowMatrix(row);
+        var a = w.ViewModel.Rows.Single(r => r.Name == "a");
+        Assert.False(a.CanTransfer);
+        Assert.Contains("nur in der Anlage", a.TransferTip);
+        Assert.Contains("Nichts zu übernehmen", w.ViewModel.MatrixSummary);
     }
 }

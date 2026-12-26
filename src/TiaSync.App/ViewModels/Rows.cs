@@ -73,6 +73,13 @@ public sealed class MatrixRow : ObservableObject
     /// <summary>Für die Übernahme ausgewählt.</summary>
     public bool Selected { get => _selected; set => Set(ref _selected, value); }
     public bool NeedsAttention => Cells.Any(c => c.Result != null && c.Result.Status.NeedsAttention());
+    public string TransferTip => CanTransfer
+        ? "Zur Übernahme aus dem Master auswählen"
+        : Cells.Any(c => c.Result?.Status == DiffStatus.OnlyInTarget)
+            ? "Gibt es nur in der Anlage, nicht im Master: wird nie übernommen und nie gelöscht."
+            : Cells.Any(c => c.Result?.Status == DiffStatus.NotComparable)
+                ? "Nicht vergleichbar (z. B. inkonsistent oder Exportfehler): bitte in TIA prüfen."
+                : "In allen Anlagen gleich wie im Master: nichts zu übernehmen.";
     public bool CanTransfer => Cells.Any(c => c.Result != null && c.Result.Status is DiffStatus.Different or DiffStatus.MissingInTarget
         or DiffStatus.Cosmetic or DiffStatus.StartValuesOnly);
 }
