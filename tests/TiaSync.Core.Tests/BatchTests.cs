@@ -148,6 +148,34 @@ public class BatchTests : IDisposable
         Assert.Equal("\"\"", ProcessLauncher.Quote(""));
     }
 
+    // ---------- Feste Exporter-Kopie ----------
+
+    [Fact]
+    public void ExporterInstall_CopiesOnlyChangedFiles_AndKeepsExeTimestamp()
+    {
+        var build = Path.Combine(_dir, "build");
+        var install = Path.Combine(_dir, "install");
+        Directory.CreateDirectory(build);
+        File.WriteAllText(Path.Combine(build, ExporterInstall.ExeName), "exe v1");
+        File.WriteAllText(Path.Combine(build, "TiaSync.Core.dll"), "core v1");
+
+        var first = ExporterInstall.Sync(build, install);
+        Assert.True(first.ExeChanged);
+        var exe = Path.Combine(install, ExporterInstall.ExeName);
+        File.SetLastWriteTimeUtc(exe, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+
+        // Neubau mit gleichem Inhalt der exe, aber geänderter Core-Bibliothek
+        File.WriteAllText(Path.Combine(build, ExporterInstall.ExeName), "exe v1");
+        File.WriteAllText(Path.Combine(build, "TiaSync.Core.dll"), "core v2");
+        var second = ExporterInstall.Sync(build, install);
+        Assert.False(second.ExeChanged);
+        Assert.Equal(new[] { "TiaSync.Core.dll" }, second.Copied);
+        Assert.Equal(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), File.GetLastWriteTimeUtc(exe));
+
+        File.WriteAllText(Path.Combine(build, ExporterInstall.ExeName), "exe v2");
+        Assert.True(ExporterInstall.Sync(build, install).ExeChanged);
+    }
+
     // ---------- Cache ----------
 
     [Fact]

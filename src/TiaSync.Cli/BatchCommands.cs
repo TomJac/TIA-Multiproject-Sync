@@ -96,7 +96,7 @@ public static class BatchCommands
         var cfg = LoadValid(o.Config, out var code);
         if (cfg == null) return code;
 
-        var exe = FindExporter(cfg);
+        var exe = FindExporter(cfg, install: false);
         Console.WriteLine($"Exporter: {exe ?? "NICHT GEFUNDEN"}");
         var id = exe != null ? BatchRunner.IdOf(exe) : "";
         void Show(string name, string project, string dir)
@@ -323,23 +323,42 @@ public static class BatchCommands
     }
 
     /// <summary>Exporter suchen: Anlagenliste, Umgebungsvariable, neben tiasync, im Repository (neuester Build).</summary>
-    public static string? FindExporter(BatchConfig cfg)
+    /// <summary>
+    /// Exporter suchen. Ausdrücklich angegeben (Anlagenliste "Exporter" oder TIASYNC_EXPORTER): so verwenden.
+    /// Sonst den neuesten Build aus dem Repository in den festen Ordner "ExporterInstallDir" spiegeln und von dort starten,
+    /// damit TIA die Openness-Freigabe nicht nach jedem Neubau erneut abfragt.
+    /// </summary>
+    public static string? FindExporter(BatchConfig cfg, bool install = true)
     {
-        const string exeName = "TiaSync.Exporter.V20.exe";
+        const string exeName = ExporterInstall.ExeName;
         if (!string.IsNullOrWhiteSpace(cfg.Exporter)) return File.Exists(cfg.Full(cfg.Exporter!)) ? cfg.Full(cfg.Exporter!) : null;
         var env = Environment.GetEnvironmentVariable("TIASYNC_EXPORTER");
         if (!string.IsNullOrWhiteSpace(env)) return File.Exists(env) ? Path.GetFullPath(env) : null;
-        var beside = Path.Combine(AppContext.BaseDirectory, exeName);
-        if (File.Exists(beside)) return beside;
 
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+        string? built = null;
+        var beside = Path.Combine(AppContext.BaseDirectory, exeName);
+        if (File.Exists(beside)) built = beside;
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); built == null && dir != null; dir = dir.Parent)
         {
             var bin = Path.Combine(dir.FullName, "src", "TiaSync.Exporter.V20", "bin");
             if (!Directory.Exists(bin)) continue;
-            return Directory.GetFiles(bin, exeName, SearchOption.AllDirectories)
+            built = Directory.GetFiles(bin, exeName, SearchOption.AllDirectories)
                 .OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
+            break;
         }
-        return null;
+
+        var installDir = cfg.Full(cfg.ExporterInstallDir);
+        var installed = Path.Combine(installDir, exeName);
+        if (built == null) return File.Exists(installed) ? installed : null;
+        if (!install) return File.Exists(installed) ? installed : built;
+
+        var r = ExporterInstall.Sync(Path.GetDirectoryName(built)!, installDir);
+        if (r.ExeChanged)
+            Console.WriteLine($"Exporter nach {installDir} kopiert (neue Version). TIA fragt beim nächsten Start einmal nach dem " +
+                              "Openness-Zugriff: bitte \"Ja, alle\" wählen, danach bleibt die Freigabe bestehen.");
+        else if (r.Copied.Count > 0)
+            Console.WriteLine($"Exporter-Bibliotheken aktualisiert ({r.Copied.Count} Datei(en)), Openness-Freigabe bleibt gültig.");
+        return r.Exe;
     }
 
     private static bool Confirm(string question)

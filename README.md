@@ -169,6 +169,9 @@ In VS Code: *Terminal → Aufgabe ausführen* → *Anlagen: prüfen*, *Anlagen: 
   geändert wurde, werden zurückgestellt. `--include-local-changes` nimmt sie trotzdem mit.
 - **Sicherheit:** Jede Anlage wird vorher gesichert und nur gespeichert, wenn Import und Übersetzen fehlerfrei
   sind. Eine fehlgeschlagene Anlage hält die anderen nicht auf.
+- **Openness-Freigabe:** `tiasync batch` startet den Exporter aus einem festen Ordner (`C:\TiaSync\bin\Exporter.V20`,
+  Einstellung `ExporterInstallDir`) und kopiert ihn nur, wenn sich die exe inhaltlich geändert hat. In der TIA-Abfrage
+  einmal **„Ja, alle“** wählen, dann bleibt die Freigabe bestehen, bis der Exporter selbst geändert wird.
 - **Protokolle:** je Projekt und Lauf in `C:\TiaSync\export\_protokolle`, die Exporte in `C:\TiaSync\export\<Name>`.
 
 ## Stand

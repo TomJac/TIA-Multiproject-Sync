@@ -33,6 +33,8 @@ public sealed class BatchConfig
     public int Parallel { get; set; } = 3;
     /// <summary>Pfad zu TiaSync.Exporter.V20.exe. Leer: wird neben tiasync bzw. im Repository gesucht.</summary>
     public string? Exporter { get; set; }
+    /// <summary>Feste Kopie des Exporters, damit die Openness-Freigabe in TIA bestehen bleibt.</summary>
+    public string ExporterInstallDir { get; set; } = @"C:\TiaSync\bin\Exporter.V20";
 
     /// <summary>Ordner, in dem relative Pfade aufgelöst werden (Ordner der anlagen.json).</summary>
     [System.Text.Json.Serialization.JsonIgnore]

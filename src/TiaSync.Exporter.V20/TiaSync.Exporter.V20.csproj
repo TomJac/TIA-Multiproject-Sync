@@ -14,6 +14,10 @@
     <Nullable>enable</Nullable>
     <AssemblyName>TiaSync.Exporter.V20</AssemblyName>
     <RootNamespace>TiaSync.Exporter</RootNamespace>
+    <!-- Gleicher Quelltext = byte-gleiche exe. TIA hängt die Openness-Freigabe an den Hash der exe,
+         ein Git-Hash in der Version würde sie nach jedem Commit ungültig machen. -->
+    <Deterministic>true</Deterministic>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <TiaPortalDir Condition="'$(TiaPortalDir)' == ''">C:\Program Files\Siemens\Automation\Portal V20</TiaPortalDir>
   </PropertyGroup>
 
