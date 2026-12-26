@@ -284,6 +284,22 @@ public class BatchTests : IDisposable
     }
 
     [Fact]
+    public void ExportAll_Cancel_StopsWaitingJobs_AndLeavesNoStamp()
+    {
+        var cfg = Config();
+        for (var i = 3; i <= 5; i++) cfg.Plants.Add(new PlantEntry { Name = $"A{i}", Project = FakeProject($"A{i}", $"A{i}.ap20") });
+        cfg.Parallel = 1;
+        using var cts = new CancellationTokenSource();
+        var fake = new FakeExporter { DelayMs = 100 };
+        fake.ExitCode = _ => { cts.Cancel(); return 0; };
+        var result = Runner(cfg, fake).ExportAll(new BatchExportOptions { Cancel = cts.Token });
+        Assert.Single(fake.Calls);
+        Assert.Equal(5, result.Count(e => e.Outcome == ExportOutcome.Failed && e.Reason == "abgebrochen"));
+        Assert.All(result.Where(e => e.Reason == "abgebrochen"),
+            e => Assert.False(File.Exists(Path.Combine(e.ExportDir, ExportCache.StampFile))));
+    }
+
+    [Fact]
     public void CompareAll_UsesPlantNamesAsColumns()
     {
         var cfg = Config();

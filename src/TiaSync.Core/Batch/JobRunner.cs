@@ -29,6 +29,8 @@ public sealed class JobResult
     /// <summary>Letzte Zeilen der Ausgabe, für die Fehlermeldung.</summary>
     public List<string> Tail { get; set; } = new();
     public bool Ok => ExitCode == 0;
+    /// <summary>Vom Benutzer abgebrochen (vor dem Start oder durch Beenden des Prozesses).</summary>
+    public bool Canceled { get; set; }
 }
 
 /// <summary>Startet einen Prozess und liefert dessen Ausgabe zeilenweise. Austauschbar für Tests.</summary>
@@ -58,9 +60,26 @@ public sealed class ProcessLauncher : IProcessLauncher
         p.Start();
         p.BeginOutputReadLine();
         p.BeginErrorReadLine();
-        using (ct.Register(() => { try { if (!p.HasExited) p.Kill(); } catch (InvalidOperationException) { } }))
+        using (ct.Register(() => KillTree(p)))
             p.WaitForExit();
         return p.ExitCode;
+    }
+
+    /// <summary>Beendet den Exporter samt der von ihm gestarteten TIA-Portal-Instanz.</summary>
+    private static void KillTree(Process p)
+    {
+        try
+        {
+            if (p.HasExited) return;
+            if (Environment.OSVersion.Platform == PlatformID.Win32NT)
+            {
+                using var kill = Process.Start(new ProcessStartInfo("taskkill", $"/PID {p.Id} /T /F")
+                    { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true });
+                kill?.WaitForExit(15000);
+            }
+            if (!p.HasExited) p.Kill();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
     }
 
     /// <summary>Quoting nach den Regeln von CommandLineToArgvW.</summary>
@@ -106,19 +125,29 @@ public sealed class JobRunner
         using var gate = new SemaphoreSlim(_parallel);
         var tasks = jobs.Select((job, index) => Task.Run(() =>
         {
-            gate.Wait(ct);
+            try { gate.Wait(ct); }
+            catch (OperationCanceledException)
+            {
+                results[index] = new JobResult { Name = job.Name, ExitCode = -3, Canceled = true, LogFile = job.LogFile, Tail = { "abgebrochen" } };
+                return;
+            }
             try
             {
+                if (ct.IsCancellationRequested)
+                {
+                    results[index] = new JobResult { Name = job.Name, ExitCode = -3, Canceled = true, LogFile = job.LogFile, Tail = { "abgebrochen" } };
+                    return;
+                }
                 Status($"start  {job.Name}: {job.Description}");
                 var r = RunOne(job, ct);
                 results[index] = r;
                 var n = Interlocked.Increment(ref done);
-                Status(r.Ok
+                Status(r.Canceled ? $"abgebrochen {job.Name}  ({n}/{jobs.Count})" : r.Ok
                     ? $"fertig {job.Name} in {Format(r.Duration)}  ({n}/{jobs.Count})"
                     : $"FEHLER {job.Name} (Code {r.ExitCode}) nach {Format(r.Duration)}  ({n}/{jobs.Count}), Protokoll: {r.LogFile}");
             }
             finally { gate.Release(); }
-        }, ct)).ToArray();
+        })).ToArray();
         Task.WaitAll(tasks);
         return results.ToList();
     }
@@ -150,12 +179,14 @@ public sealed class JobRunner
             log.WriteLine($"# Exitcode {code}, Dauer {sw.Elapsed}");
         }
 
+        var canceled = ct.IsCancellationRequested && code != 0;
+        if (canceled) code = -3;
         if (code == 0)
         {
             try { job.OnSuccess?.Invoke(); }
             catch (Exception ex) { lock (tail) tail.Enqueue("Nacharbeit fehlgeschlagen: " + ex.Message); code = -2; }
         }
-        return new JobResult { Name = job.Name, ExitCode = code, Duration = sw.Elapsed, LogFile = job.LogFile, Tail = tail.ToList() };
+        return new JobResult { Name = job.Name, ExitCode = code, Canceled = canceled, Duration = sw.Elapsed, LogFile = job.LogFile, Tail = tail.ToList() };
     }
 
     private void Status(string text)

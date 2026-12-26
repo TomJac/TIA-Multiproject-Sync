@@ -29,6 +29,8 @@ public sealed class BatchExportOptions
     public bool Refresh { get; set; }
     public bool Compile { get; set; } = true;
     public int? Parallel { get; set; }
+    /// <summary>Abbrechen: laufende Exporte werden beendet (samt TIA), wartende nicht mehr gestartet.</summary>
+    public System.Threading.CancellationToken Cancel { get; set; }
 }
 
 /// <summary>Plan für eine Anlage, berechnet aus den Exporten (ohne TIA).</summary>
@@ -136,13 +138,14 @@ public sealed class BatchRunner
         {
             var parallel = Math.Min(o.Parallel ?? _cfg.Parallel, jobs.Count);
             _log($"Exportiere {jobs.Count} Projekt(e), {parallel} gleichzeitig. Je Projekt rund 4 Minuten. Protokolle: {_cfg.LogDir}");
-            var results = new JobRunner(_exporter, parallel, _log, _launcher).RunAll(jobs);
+            var results = new JobRunner(_exporter, parallel, _log, _launcher).RunAll(jobs, o.Cancel);
             foreach (var r in results)
             {
                 var e = entries.First(x => x.Name == r.Name);
                 e.Job = r;
                 e.Outcome = r.Ok ? ExportOutcome.Exported : ExportOutcome.Failed;
-                if (!r.Ok) e.Reason = LastMeaningfulLine(r) ?? $"Exitcode {r.ExitCode}";
+                if (r.Canceled) e.Reason = "abgebrochen";
+                else if (!r.Ok) e.Reason = LastMeaningfulLine(r) ?? $"Exitcode {r.ExitCode}";
             }
         }
         return entries;

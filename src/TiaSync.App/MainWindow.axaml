@@ -35,6 +35,8 @@
           <CheckBox Content="neu exportieren" IsChecked="{Binding Refresh}"
                     ToolTip.Tip="Alle Projekte frisch aus TIA exportieren, auch wenn sie seit dem letzten Export nicht gespeichert wurden." />
           <Button Classes="primary" Content="Vergleichen" Command="{Binding CompareCommand}" MinWidth="110" />
+          <Button Content="Abbrechen" Command="{Binding CancelCommand}"
+                  ToolTip.Tip="Beendet laufende Exporte samt ihrer TIA-Instanz. Die Projekte bleiben unverändert. Während einer Übernahme nicht möglich." />
           <Button Content="Excel-Bericht öffnen" Command="{Binding OpenReportCommand}" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="6">

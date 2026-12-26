@@ -130,7 +130,19 @@ public static class BatchCommands
         var runner = CreateRunner(cfg, out code);
         if (runner == null) return code;
 
-        var exports = runner.ExportAll(o.Export);
+        using var cts = new CancellationTokenSource();
+        ConsoleCancelEventHandler onCancel = (_, e) =>
+        {
+            e.Cancel = true;
+            cts.Cancel();
+            Console.WriteLine("Abbruch: laufende Exporte und ihre TIA-Instanzen werden beendet …");
+        };
+        Console.CancelKeyPress += onCancel;
+        o.Export.Cancel = cts.Token;
+        List<ExportStatus> exports;
+        try { exports = runner.ExportAll(o.Export); }
+        finally { Console.CancelKeyPress -= onCancel; }
+        if (cts.IsCancellationRequested) { Console.WriteLine("Abgebrochen. Nichts wurde verändert."); return 130; }
         if (!PrintExports(exports, out var masterOk) || !masterOk) return masterOk ? 1 : 4;
 
         var rules = runner.LoadRules();

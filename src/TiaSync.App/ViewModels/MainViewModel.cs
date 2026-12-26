@@ -40,6 +40,7 @@ public sealed class MainViewModel : ObservableObject
     private int _selectedTab;
     private List<MatrixRow> _allRows = new();
     private readonly StringBuilder _log = new();
+    private CancellationTokenSource? _cancel;
 
     public MainViewModel(IUiServices ui)
     {
@@ -58,6 +59,7 @@ public sealed class MainViewModel : ObservableObject
         SelectDifferentCommand = new RelayCommand(SelectDifferent, () => Rows.Count > 0);
         ClearSelectionCommand = new RelayCommand(ClearSelection, () => Rows.Count > 0);
         SelectCellCommand = new RelayCommand(() => { });
+        CancelCommand = new RelayCommand(Cancel, () => _cancel != null && !_cancel.IsCancellationRequested);
     }
 
     // ---------- Eigenschaften ----------
@@ -118,11 +120,38 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand SelectDifferentCommand { get; }
     public RelayCommand ClearSelectionCommand { get; }
     public RelayCommand SelectCellCommand { get; }
+    public RelayCommand CancelCommand { get; }
     private IEnumerable<RelayCommand> AllCommands => new[]
     {
         LoadCommand, SaveCommand, AddPlantCommand, RemovePlantCommand, ScanCommand, PickMasterCommand, CheckCommand,
-        CompareCommand, DryRunCommand, ApplyCommand, OpenReportCommand, SelectDifferentCommand, ClearSelectionCommand,
+        CompareCommand, DryRunCommand, ApplyCommand, OpenReportCommand, SelectDifferentCommand, ClearSelectionCommand, CancelCommand,
     };
+
+    /// <summary>Abbrechen ist nur beim Exportieren möglich, nicht während einer Übernahme (dann wird gerade gespeichert).</summary>
+    private CancellationToken BeginCancelable()
+    {
+        _cancel = new CancellationTokenSource();
+        CancelCommand.Refresh();
+        return _cancel.Token;
+    }
+
+    private void EndCancelable()
+    {
+        _cancel?.Dispose();
+        _cancel = null;
+        CancelCommand.Refresh();
+    }
+
+    private void Cancel()
+    {
+        if (_cancel == null) return;
+        _cancel.Cancel();
+        CancelCommand.Refresh();
+        Status = "Breche ab … laufende Exporte und ihre TIA-Instanzen werden beendet.";
+        Log("Abbruch angefordert. Die Projekte bleiben unverändert, abgebrochene Exporte werden beim nächsten Mal neu erstellt.");
+    }
+
+    public bool CanCancel => _cancel != null;
 
     // ---------- Anlagenliste ----------
 
@@ -331,11 +360,12 @@ public sealed class MainViewModel : ObservableObject
         try
         {
             var refresh = Refresh;
+            var token = BeginCancelable();
             var (result, exports, report) = await Task.Run(() =>
             {
-                var ex = runner.ExportAll(new BatchExportOptions { Refresh = refresh });
+                var ex = runner.ExportAll(new BatchExportOptions { Refresh = refresh, Cancel = token });
                 var masterOk = ex.First(e => e.IsMaster).Outcome is ExportOutcome.Exported or ExportOutcome.Reused;
-                if (!masterOk) return ((MultiComparison?)null, ex, (string?)null);
+                if (!masterOk || token.IsCancellationRequested) return ((MultiComparison?)null, ex, (string?)null);
                 var rules = runner.LoadRules();
                 var r = runner.CompareAll(ex, rules);
                 var path = Path.Combine(cfg.Full(cfg.ReportDir), $"Vergleich_{DateTime.Now:yyyyMMdd_HHmm}.xlsx");
@@ -344,6 +374,12 @@ public sealed class MainViewModel : ObservableObject
                 return ((MultiComparison?)r, ex, (string?)path);
             });
 
+            if (token.IsCancellationRequested)
+            {
+                Status = "Abgebrochen. Nichts wurde verändert.";
+                Log("Abgebrochen. Fertig exportierte Projekte bleiben im Cache.");
+                return;
+            }
             foreach (var e in exports.Where(e => e.Outcome == ExportOutcome.Failed))
                 Log($"Export {e.Name} fehlgeschlagen: {e.Reason}");
             if (result == null) { Status = "Master konnte nicht exportiert werden, siehe Protokoll."; return; }
@@ -363,6 +399,7 @@ public sealed class MainViewModel : ObservableObject
         }
         finally
         {
+            EndCancelable();
             runLock.Dispose();
             Busy = false;
         }
@@ -388,11 +425,14 @@ public sealed class MainViewModel : ObservableObject
                 Transfer = new TransferOptions { Names = objects, IncludeStartValues = IncludeStartValues },
                 IncludeLocalChanges = IncludeLocalChanges,
             };
+            var token = BeginCancelable();
             var plans = await Task.Run(() =>
             {
-                var ex = runner.ExportAll(new BatchExportOptions { Only = plants });
-                return runner.PlanAll(ex, runner.LoadRules(), options);
+                var ex = runner.ExportAll(new BatchExportOptions { Only = plants, Cancel = token });
+                return token.IsCancellationRequested ? null : runner.PlanAll(ex, runner.LoadRules(), options);
             });
+            EndCancelable();
+            if (plans == null) { Status = "Abgebrochen. Nichts wurde verändert."; return; }
             var planText = DescribePlans(plans);
             Log(planText);
             ShowPlan(dryRun ? "Probelauf: Übernahmeplan" : "Übernahmeplan", planText);
@@ -424,6 +464,7 @@ public sealed class MainViewModel : ObservableObject
         }
         finally
         {
+            EndCancelable();
             runLock.Dispose();
             Busy = false;
         }
