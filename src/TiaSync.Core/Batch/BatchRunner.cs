@@ -122,7 +122,8 @@ public sealed class BatchRunner
                 Description = e.Reason,
                 Arguments = args,
                 LogFile = Path.Combine(_cfg.LogDir, $"{stamp}_{BatchConfig.SafeFolder(e.Name)}_export.log"),
-                OnSuccess = () => ExportCache.Write(entry.ExportDir, current),
+                // Stand erst NACH dem Export ermitteln: TIA schreibt beim Öffnen selbst Dateien ins Projekt.
+                OnSuccess = () => ExportCache.Write(entry.ExportDir, ExportCache.Compute(entry.Project, _exporterId)),
             });
         }
 

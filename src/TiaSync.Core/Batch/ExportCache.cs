@@ -16,7 +16,8 @@ public static class ExportCache
     public const string StampFile = "tiasync-stand.json";
 
     /// <summary>Ordner im Projektverzeichnis, die TIA auch ohne Speichern ändert und die deshalb nicht zählen.</summary>
-    private static readonly string[] IgnoredFolders = { "Logs", "TMP", "Temp", "IM", "UserFiles" };
+    /// <remarks>AdditionalFiles/PLCM schreibt TIA V20 beim Öffnen (auf dem PG beobachtet am 26.12.2026).</remarks>
+    private static readonly string[] IgnoredFolders = { "Logs", "TMP", "Temp", "IM", "UserFiles", "AdditionalFiles/PLCM" };
 
     public sealed class Stamp
     {
@@ -92,8 +93,7 @@ public static class ExportCache
 
     private static bool IsIgnored(string root, string file)
     {
-        var rel = file.Substring(root.Length).TrimStart('\\', '/');
-        var first = rel.Split('\\', '/')[0];
-        return IgnoredFolders.Any(f => f.Equals(first, StringComparison.OrdinalIgnoreCase));
+        var rel = file.Substring(root.Length).TrimStart('\\', '/').Replace('\\', '/');
+        return IgnoredFolders.Any(f => rel.StartsWith(f + "/", StringComparison.OrdinalIgnoreCase));
     }
 }

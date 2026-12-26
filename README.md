@@ -162,7 +162,7 @@ In VS Code: *Terminal → Aufgabe ausführen* → *Anlagen: prüfen*, *Anlagen: 
 - **Parallel:** Es laufen `Parallel` (Standard 3) TIA-Portal-Instanzen gleichzeitig, je Instanz grob 3–5 GB RAM.
   Mit `--parallel N` für einen Lauf ändern.
 - **Cache:** Ein Projekt wird nur neu exportiert, wenn es seit dem letzten Export gespeichert wurde
-  (Änderungszeiten im Projektordner, ohne `Logs`, `TMP`, `IM`, `UserFiles`) oder der Exporter neu gebaut wurde.
+  (Änderungszeiten im Projektordner, ohne `Logs`, `TMP`, `IM`, `UserFiles`, `AdditionalFiles\PLCM`; der Stand wird nach dem Export gemerkt) oder der Exporter neu gebaut wurde.
   `--refresh` erzwingt den Export. Warum neu exportiert wird, steht in der Ausgabe.
 - **Auswahl:** `--only L1,L2` beschränkt einen Lauf auf diese Anlagen.
 - **Lokale Anpassungen:** Anlagen, in denen ein zu übernehmendes Objekt seit der letzten Übernahme lokal

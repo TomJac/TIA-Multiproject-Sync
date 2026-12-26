@@ -48,6 +48,8 @@ public class BatchTests : IDisposable
         public int MaxConcurrent;
         private int _running;
         public int DelayMs { get; set; }
+        /// <summary>Wie TIA: beim Öffnen ändert sich eine Datei im Projektordner.</summary>
+        public bool TouchOnOpen { get; set; }
         public Func<string[], int>? ExitCode { get; set; }
 
         public int Run(string fileName, IReadOnlyList<string> arguments, Action<string> onLine, CancellationToken ct)
@@ -73,6 +75,7 @@ public class BatchTests : IDisposable
                         _ => Sample("echt", "Anlage_Kopie"),
                     };
                     Copy(source, outDir);
+                    if (TouchOnOpen) File.SetLastWriteTimeUtc(project, DateTime.UtcNow.AddSeconds(30));
                 }
                 return 0;
             }
@@ -160,6 +163,12 @@ public class BatchTests : IDisposable
         File.SetLastWriteTimeUtc(Path.Combine(logs, "neu.log"), DateTime.UtcNow.AddMinutes(5));
         Assert.Equal(a.Hash, ExportCache.Compute(p, "v1").Hash);
 
+        var plcm = Path.Combine(Path.GetDirectoryName(p)!, "AdditionalFiles", "PLCM");
+        Directory.CreateDirectory(plcm);
+        File.WriteAllText(Path.Combine(plcm, "plcmArchive.pma15_0"), "x");
+        File.SetLastWriteTimeUtc(Path.Combine(plcm, "plcmArchive.pma15_0"), DateTime.UtcNow.AddMinutes(5));
+        Assert.Equal(a.Hash, ExportCache.Compute(p, "v1").Hash);
+
         Assert.NotEqual(a.Hash, ExportCache.Compute(p, "v2").Hash);
 
         var sys = Path.Combine(Path.GetDirectoryName(p)!, "System");
@@ -200,6 +209,16 @@ public class BatchTests : IDisposable
         var refresh = Runner(cfg, fake).ExportAll(new BatchExportOptions { Refresh = true, Only = new() { "Kopie" } });
         Assert.Equal(new[] { "Master", "Kopie" }, refresh.Select(e => e.Name));
         Assert.All(refresh, e => Assert.Equal(ExportOutcome.Exported, e.Outcome));
+    }
+
+    [Fact]
+    public void ExportAll_StaysCached_WhenTiaTouchesProjectWhileExporting()
+    {
+        var cfg = Config();
+        var fake = new FakeExporter { TouchOnOpen = true };
+        Runner(cfg, fake).ExportAll(new BatchExportOptions());
+        var second = Runner(cfg, fake).ExportAll(new BatchExportOptions());
+        Assert.All(second, e => Assert.Equal(ExportOutcome.Reused, e.Outcome));
     }
 
     [Fact]
