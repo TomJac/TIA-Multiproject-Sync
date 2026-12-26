@@ -152,6 +152,7 @@ public sealed class MainViewModel : ObservableObject
             foreach (var p in _config.Plants) Plants.Add(PlantRow.From(p));
             Log($"Anlagenliste geladen: {ConfigPath} ({Plants.Count(p => p.Enabled)} von {Plants.Count} Anlagen aktiv)");
             Status = "Anlagenliste geladen.";
+            UpdatePlantStates(_config);
         }
         catch (Exception ex)
         {
@@ -290,21 +291,31 @@ public sealed class MainViewModel : ObservableObject
     {
         if (!Save()) return;
         var cfg = _config;
-        var exe = ExporterLocator.Find(cfg, install: false);
-        var id = exe != null ? BatchRunner.IdOf(exe) : "";
-        foreach (var p in Plants)
-        {
-            var entry = p.ToEntry();
-            var full = cfg.Full(entry.Project);
-            if (!p.Enabled) { p.State = "abgeschaltet"; continue; }
-            if (!File.Exists(full)) { p.State = "Projekt nicht gefunden"; continue; }
-            p.State = ExportCache.IsUpToDate(cfg.ExportDirFor(entry), ExportCache.Compute(full, id), out var why) ? "Export aktuell" : why;
-        }
+        UpdatePlantStates(cfg);
         var (errors, warnings) = cfg.Validate();
         foreach (var w in warnings) Log("Hinweis: " + w);
         foreach (var e in errors) Log("Fehler: " + e);
         Status = errors.Count == 0 ? "Anlagenliste in Ordnung." : $"{errors.Count} Fehler in der Anlagenliste, siehe Protokoll.";
         await Task.CompletedTask;
+    }
+
+    /// <summary>Spalte "Stand": ist der letzte Export noch aktuell? Startet kein TIA.</summary>
+    private void UpdatePlantStates(BatchConfig cfg)
+    {
+        try
+        {
+            var exe = ExporterLocator.Find(cfg, install: false);
+            var id = exe != null ? BatchRunner.IdOf(exe) : "";
+            foreach (var p in Plants)
+            {
+                var entry = p.ToEntry();
+                var full = cfg.Full(entry.Project);
+                if (!p.Enabled) { p.State = "abgeschaltet"; continue; }
+                if (!File.Exists(full)) { p.State = "Projekt nicht gefunden"; continue; }
+                p.State = ExportCache.IsUpToDate(cfg.ExportDirFor(entry), ExportCache.Compute(full, id), out var why) ? "Export aktuell" : why;
+            }
+        }
+        catch (Exception ex) { Log("Stand konnte nicht ermittelt werden: " + ex.Message); }
     }
 
     private async Task Compare()
@@ -340,6 +351,7 @@ public sealed class MainViewModel : ObservableObject
             var failed = exports.Count(e => e.Outcome == ExportOutcome.Failed);
             Status = $"Vergleich fertig: {result.Targets.Count} Anlage(n)" + (failed > 0 ? $", {failed} Export(e) fehlgeschlagen" : "") + ".";
             SelectedTab = 1;
+            UpdatePlantStates(cfg);
         }
         catch (Exception ex)
         {
