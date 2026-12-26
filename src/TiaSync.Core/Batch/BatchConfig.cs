@@ -54,6 +54,30 @@ public sealed class BatchConfig
     public IEnumerable<PlantEntry> ActivePlants(IReadOnlyCollection<string>? only = null) =>
         Plants.Where(p => p.Enabled && (only == null || only.Count == 0 || only.Contains(p.Name, StringComparer.OrdinalIgnoreCase)));
 
+    /// <summary>
+    /// Sperre gegen zwei gleichzeitige Läufe (zweimal dasselbe Projekt öffnen geht in TIA schief).
+    /// Liefert null und die Beschreibung des anderen Laufs, wenn schon einer läuft.
+    /// </summary>
+    public IDisposable? TryLock(out string? holder)
+    {
+        var dir = Full(ExportRoot);
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, "tiasync.lock");
+        var info = Path.Combine(dir, "tiasync.lock.txt");
+        try
+        {
+            var fs = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            File.WriteAllText(info, $"{Environment.MachineName} {Environment.UserName}, gestartet {DateTime.Now:dd.MM. HH:mm:ss}");
+            holder = null;
+            return fs;
+        }
+        catch (IOException)
+        {
+            try { holder = File.ReadAllText(info); } catch (IOException) { holder = "unbekannt"; }
+            return null;
+        }
+    }
+
     public static BatchConfig Load(string path)
     {
         var full = Path.GetFullPath(path);

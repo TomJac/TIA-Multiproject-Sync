@@ -148,6 +148,20 @@ public class BatchTests : IDisposable
         Assert.Equal("\"\"", ProcessLauncher.Quote(""));
     }
 
+    [Fact]
+    public void Lock_PreventsSecondRun_UntilReleased()
+    {
+        var cfg = Config();
+        using (var first = cfg.TryLock(out _))
+        {
+            Assert.NotNull(first);
+            Assert.Null(cfg.TryLock(out var holder));
+            Assert.Contains("gestartet", holder);
+        }
+        using var again = cfg.TryLock(out _);
+        Assert.NotNull(again);
+    }
+
     // ---------- Feste Exporter-Kopie ----------
 
     [Fact]

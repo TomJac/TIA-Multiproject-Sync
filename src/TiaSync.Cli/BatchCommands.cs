@@ -120,6 +120,12 @@ public static class BatchCommands
         if (o.Error != null) return Fail(o.Error);
         var cfg = LoadValid(o.Config, out var code);
         if (cfg == null) return code;
+        using var runLock = cfg.TryLock(out var holder);
+        if (runLock == null)
+        {
+            Console.Error.WriteLine($"Es läuft bereits ein tiasync-Lauf ({holder}). Bitte warten, bis er fertig ist.");
+            return 7;
+        }
         var runner = CreateRunner(cfg, out code);
         if (runner == null) return code;
 
@@ -146,6 +152,12 @@ public static class BatchCommands
         if (!o.Apply.Transfer.All && o.Apply.Transfer.Names.Count == 0) return Fail("--all oder --objects angeben.");
         var cfg = LoadValid(o.Config, out var code);
         if (cfg == null) return code;
+        using var runLock = cfg.TryLock(out var holder);
+        if (runLock == null)
+        {
+            Console.Error.WriteLine($"Es läuft bereits ein tiasync-Lauf ({holder}). Bitte warten, bis er fertig ist.");
+            return 7;
+        }
         var runner = CreateRunner(cfg, out code);
         if (runner == null) return code;
 
