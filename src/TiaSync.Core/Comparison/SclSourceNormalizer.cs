@@ -28,6 +28,9 @@ public static class SclSourceNormalizer
     private static readonly Regex EndDataBlockLine = new(@"^\s*END_DATA_BLOCK\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex DataBlockHeader = new(@"^\s*DATA_BLOCK\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    private static readonly Regex EmptyDbVarLine = new(@"^\s*VAR\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex NonRetainLine = new(@"^\s*NON_RETAIN\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     public static List<string> Normalize(string source, Options options)
     {
         var text = source.Replace("\r\n", "\n").Replace('\r', '\n');
@@ -38,10 +41,16 @@ public static class SclSourceNormalizer
         var result = new List<string>(lines.Length);
         var isDataBlock = lines.Any(l => DataBlockHeader.IsMatch(l));
         var inDbBeginSection = false;
+        // Leerer DB (ohne VAR-Abschnitt): TIA schreibt je nach Vorgeschichte "NON_RETAIN" in die Quelle,
+        // obwohl es keine Variable gibt, für die das gelten könnte. Im SimaticML steht davon nichts.
+        var emptyDataBlock = isDataBlock && !lines.Any(l => EmptyDbVarLine.IsMatch(l));
 
         foreach (var raw in lines)
         {
             var line = raw;
+
+            if (emptyDataBlock && NonRetainLine.IsMatch(line))
+                continue;
 
             if (options.StripVersion && VersionLine.IsMatch(line))
                 continue;

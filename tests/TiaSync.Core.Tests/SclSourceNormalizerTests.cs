@@ -5,6 +5,18 @@ namespace TiaSync.Core.Tests;
 public class SclSourceNormalizerTests
 {
     [Fact]
+    public void EmptyDb_NonRetainLine_IsIgnored_ButNotInDbWithVariables()
+    {
+        var o = new SclSourceNormalizer.Options();
+        const string master = "DATA_BLOCK \"DB_Parameter\"\n{ S7_Optimized_Access := 'TRUE' }\nVERSION : 1.0\nBEGIN\nEND_DATA_BLOCK\n";
+        const string plant = "DATA_BLOCK \"DB_Parameter\"\n{ S7_Optimized_Access := 'TRUE' }\nVERSION : 1.0\nNON_RETAIN\nBEGIN\nEND_DATA_BLOCK\n";
+        Assert.Equal(SclSourceNormalizer.Normalize(master, o), SclSourceNormalizer.Normalize(plant, o));
+
+        const string withVar = "DATA_BLOCK \"D\"\nNON_RETAIN\n   VAR\n      x : Bool;\n   END_VAR\nBEGIN\nEND_DATA_BLOCK\n";
+        Assert.Contains("NON_RETAIN", SclSourceNormalizer.Normalize(withVar, o));
+    }
+
+    [Fact]
     public void RemoveComments_KeepsStringsAndQuotedNames()
     {
         var src = "#a := 'x // kein Kommentar'; // Kommentar\n\"DB//1\".b := 1; (* Block\nkommentar *) #c := 2;";

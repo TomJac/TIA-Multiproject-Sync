@@ -137,7 +137,9 @@ public sealed class BatchConfig
             {
                 result.AddRange(Directory.GetFiles(dir, "*.ap*").Where(f => IsProjectFile(f)));
                 if (depth < 2)
-                    foreach (var sub in Directory.GetDirectories(dir)) Scan(sub, depth + 1);
+                    // Ordner mit "_" am Anfang (z. B. _Sicherung_…) sind keine Anlagen.
+                    foreach (var sub in Directory.GetDirectories(dir).Where(d => !Path.GetFileName(d).StartsWith("_")))
+                        Scan(sub, depth + 1);
             }
             catch (UnauthorizedAccessException) { /* Ordner ohne Zugriff überspringen */ }
         }

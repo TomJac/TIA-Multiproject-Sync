@@ -135,6 +135,7 @@ public class BatchTests : IDisposable
         FakeProject("B", "B.ap21");
         FakeProject("C", "C.zap20");
         FakeProject("D", "notizen.txt");
+        FakeProject("_Sicherung_20261226", "A.ap20");
         var found = BatchConfig.FindProjects(Path.Combine(_dir, "projekte")).Select(Path.GetFileName).ToList();
         Assert.Equal(new[] { "A.ap20", "B.ap21" }, found);
     }
