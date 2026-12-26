@@ -9,12 +9,10 @@
 
   <Window.Styles>
     <Style Selector="Button.cell">
-      <Setter Property="Width" Value="128" />
-      <Setter Property="Height" Value="26" />
-      <Setter Property="Margin" Value="0,0,2,0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
       <Setter Property="Padding" Value="4,0" />
       <Setter Property="CornerRadius" Value="0" />
-      <Setter Property="BorderThickness" Value="2" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="FontSize" Value="12" />
     </Style>
@@ -144,7 +142,8 @@
                       <DataTemplate x:DataType="vm:PlantColumn">
                         <Border Width="128" Margin="0,0,2,0" Background="#F3F5F8" Padding="4" ToolTip.Tip="{Binding Warnings}">
                           <StackPanel>
-                            <CheckBox IsChecked="{Binding Apply}" ToolTip.Tip="In diese Anlage übernehmen">
+                            <CheckBox IsChecked="{Binding Apply}" IsEnabled="{Binding CanSelect}" ToolTip.ShowOnDisabled="True"
+                                      ToolTip.Tip="Alle Unterschiede dieser Anlage an- oder abwählen">
                               <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                             </CheckBox>
                             <Border Background="{Binding AttentionBrush}" Padding="2,0" HorizontalAlignment="Left">
@@ -173,8 +172,15 @@
                           </ItemsControl.ItemsPanel>
                           <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:MatrixCell">
-                              <Button Classes="cell" Content="{Binding Text}" Background="{Binding Background}"
-                                      BorderBrush="{Binding BorderBrush}" ToolTip.Tip="{Binding Tip}" Click="OnCellClick" />
+                              <Border Width="128" Height="26" Margin="0,0,2,0" Background="{Binding Background}"
+                                      BorderBrush="{Binding BorderBrush}" BorderThickness="2">
+                                <DockPanel>
+                                  <CheckBox DockPanel.Dock="Left" IsChecked="{Binding Selected}" IsVisible="{Binding CanSelect}"
+                                            ToolTip.Tip="{Binding SelectTip}" Margin="4,0,0,0" MinWidth="0" Padding="0" />
+                                  <Button Classes="cell" Content="{Binding Text}" Background="Transparent" BorderThickness="0"
+                                          ToolTip.Tip="{Binding Tip}" Click="OnCellClick" />
+                                </DockPanel>
+                              </Border>
                             </DataTemplate>
                           </ItemsControl.ItemTemplate>
                         </ItemsControl>

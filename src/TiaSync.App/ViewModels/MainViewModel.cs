@@ -85,7 +85,7 @@ public sealed class MainViewModel : ObservableObject
     public string MatrixSummary => Rows.Count == 0 && _allRows.Count == 0
         ? "Noch kein Vergleich. Oben auf „Vergleichen“ klicken."
         : $"{_allRows.Count} Objekte, {_allRows.Count(r => r.NeedsAttention)} mit Handlungsbedarf, {Rows.Count} angezeigt, " +
-          $"{_allRows.Count(r => r.Selected)} zur Übernahme ausgewählt" +
+          $"{SelectedCells().Count()} Übernahme(n) ausgewählt" +
           (_allRows.Count > 0 && !_allRows.Any(r => r.CanTransfer)
               ? ". Nichts zu übernehmen: alle Anlagen entsprechen dem Master (Objekte nur in der Anlage werden nie übernommen)."
               : "");
@@ -408,10 +408,11 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Probelauf oder echte Übernahme für die ausgewählten Objekte in die ausgewählten Anlagen.</summary>
     private async Task Transfer(bool dryRun)
     {
-        var objects = _allRows.Where(r => r.Selected).Select(r => r.Name).ToList();
-        var plants = Columns.Where(c => c.Apply).Select(c => c.Name).ToList();
-        if (objects.Count == 0) { Status = "Bitte in der Matrix links Objekte zur Übernahme ankreuzen."; return; }
-        if (plants.Count == 0) { Status = "Bitte oben in der Matrix Anlagen zur Übernahme ankreuzen."; return; }
+        var byPlant = SelectedCells()
+            .GroupBy(c => c.Plant)
+            .ToDictionary(g => g.Key, g => g.Select(c => c.Row.Name).Distinct().ToList(), StringComparer.OrdinalIgnoreCase);
+        if (byPlant.Count == 0) { Status = "Bitte in der Matrix ankreuzen, was übernommen werden soll (Zelle, Zeile oder Spalte)."; return; }
+        var plants = byPlant.Keys.ToList();
 
         var prep = Prepare();
         if (prep == null) return;
@@ -422,7 +423,8 @@ public sealed class MainViewModel : ObservableObject
         {
             var options = new BatchApplyOptions
             {
-                Transfer = new TransferOptions { Names = objects, IncludeStartValues = IncludeStartValues },
+                Transfer = new TransferOptions { IncludeStartValues = IncludeStartValues },
+                NamesByPlant = byPlant,
                 IncludeLocalChanges = IncludeLocalChanges,
             };
             var token = BeginCancelable();
@@ -495,18 +497,15 @@ public sealed class MainViewModel : ObservableObject
 
     public void ShowMatrix(MultiComparison result)
     {
-        var previousSelection = _allRows.Where(r => r.Selected).Select(r => r.Key).ToHashSet();
-        var previousPlants = Columns.Where(c => c.Apply).Select(c => c.Name).ToHashSet();
+        var previous = SelectedCells().Select(c => (c.Plant, c.Row.Key)).ToHashSet();
 
         Columns.Clear();
-        foreach (var t in result.Targets)
-            Columns.Add(new PlantColumn
-            {
-                Name = t.TargetName,
-                Attention = t.Objects.Count(o => o.Status.NeedsAttention()),
-                Warnings = string.Join("\n", t.Warnings),
-                Apply = previousPlants.Count == 0 || previousPlants.Contains(t.TargetName),
-            });
+        var columns = result.Targets.Select(t => new PlantColumn
+        {
+            Name = t.TargetName,
+            Attention = t.Objects.Count(o => o.Status.NeedsAttention()),
+            Warnings = string.Join("\n", t.Warnings),
+        }).ToList();
 
         var all = result.Targets.SelectMany(t => t.Objects)
             .GroupBy(o => o.Key)
@@ -517,16 +516,22 @@ public sealed class MainViewModel : ObservableObject
         _allRows = new List<MatrixRow>();
         foreach (var o in all)
         {
-            var row = new MatrixRow
+            var row = new MatrixRow { Key = o.Key, Kind = ExcelReport.KindText(o.Kind), TypeName = o.TypeName, Name = o.Name, GroupPath = o.GroupPath };
+            for (var i = 0; i < result.Targets.Count; i++)
             {
-                Key = o.Key, Kind = ExcelReport.KindText(o.Kind), TypeName = o.TypeName, Name = o.Name, GroupPath = o.GroupPath,
-                Selected = previousSelection.Contains(o.Key),
-            };
-            foreach (var t in result.Targets)
-                row.Cells.Add(new MatrixCell { Plant = t.TargetName, Row = row, Result = t.Objects.FirstOrDefault(x => x.Key == o.Key) });
-            row.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MatrixRow.Selected)) Raise(nameof(MatrixSummary)); };
+                var t = result.Targets[i];
+                var cell = new MatrixCell { Plant = t.TargetName, Row = row, Column = columns[i], Result = t.Objects.FirstOrDefault(x => x.Key == o.Key) };
+                row.Cells.Add(cell);
+                columns[i].Cells.Add(cell);
+            }
             _allRows.Add(row);
         }
+        foreach (var c in _allRows.SelectMany(r => r.Cells))
+        {
+            if (previous.Contains((c.Plant, c.Row.Key))) c.Selected = true;
+            c.SelectionChanged = () => Raise(nameof(MatrixSummary));
+        }
+        foreach (var c in columns) Columns.Add(c);
         ApplyFilter();
         DryRunCommand.Refresh(); ApplyCommand.Refresh(); SelectDifferentCommand.Refresh(); ClearSelectionCommand.Refresh();
     }
@@ -542,20 +547,22 @@ public sealed class MainViewModel : ObservableObject
     private void ApplyFilter()
     {
         Rows.Clear();
-        foreach (var r in _allRows.Where(r => !OnlyAttention || r.NeedsAttention || r.Selected || r.Cells.Any(c => c.Result?.Status is DiffStatus.Cosmetic or DiffStatus.StartValuesOnly)))
+        foreach (var r in _allRows.Where(r => !OnlyAttention || r.NeedsAttention || r.AnySelected || r.Cells.Any(c => c.Result?.Status is DiffStatus.Cosmetic or DiffStatus.StartValuesOnly)))
             Rows.Add(r);
         Raise(nameof(MatrixSummary));
     }
 
+    public IEnumerable<MatrixCell> SelectedCells() => _allRows.SelectMany(r => r.Cells).Where(c => c.Selected);
+
     private void SelectDifferent()
     {
-        foreach (var r in _allRows) r.Selected = r.Cells.Any(c => c.Result?.Status is DiffStatus.Different or DiffStatus.MissingInTarget);
+        foreach (var c in _allRows.SelectMany(r => r.Cells)) c.Selected = c.Result?.Status is DiffStatus.Different or DiffStatus.MissingInTarget;
         Raise(nameof(MatrixSummary));
     }
 
     private void ClearSelection()
     {
-        foreach (var r in _allRows) r.Selected = false;
+        foreach (var c in _allRows.SelectMany(r => r.Cells)) c.Selected = false;
         Raise(nameof(MatrixSummary));
     }
 

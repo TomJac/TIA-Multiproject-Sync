@@ -50,6 +50,18 @@ public sealed class BatchApplyOptions
     /// <summary>Auch Anlagen mit lokalen Anpassungen überschreiben, die seit der letzten Übernahme gemacht wurden.</summary>
     public bool IncludeLocalChanges { get; set; }
     public int? Parallel { get; set; }
+    /// <summary>Je Anlage eigene Objektauswahl (Oberfläche). Anlagen, die hier fehlen, bekommen <see cref="Transfer"/>.</summary>
+    public Dictionary<string, List<string>>? NamesByPlant { get; set; }
+
+    /// <summary>Übernahmeoptionen für eine Anlage.</summary>
+    public TransferOptions For(string plant)
+    {
+        if (NamesByPlant == null || !NamesByPlant.TryGetValue(plant, out var names)) return Transfer;
+        return new TransferOptions
+        {
+            All = false, Names = names.ToList(), IncludeStartValues = Transfer.IncludeStartValues, IncludeCosmetic = Transfer.IncludeCosmetic,
+        };
+    }
 }
 
 /// <summary>Ablauf für mehrere Anlagen: exportieren (mit Cache), vergleichen, planen, übernehmen.</summary>
@@ -194,7 +206,7 @@ public sealed class BatchRunner
             {
                 var target = ManifestStore.Read(e.ExportDir);
                 var cmp = engine.Compare(masterDir, master, e.ExportDir, target);
-                pp.Plan = TransferPlanner.Create(masterDir, master, e.ExportDir, target, cmp, o.Transfer);
+                pp.Plan = TransferPlanner.Create(masterDir, master, e.ExportDir, target, cmp, o.For(plant.Name));
             }
             catch (Exception ex) { pp.Error = ex.Message; continue; }
 
@@ -224,10 +236,11 @@ public sealed class BatchRunner
                 "apply", "--project", _cfg.Full(pp.Plant.Project), "--master-export", _cfg.MasterExportDir,
                 "--backup-dir", _cfg.Full(_cfg.BackupDir), "--baseline-dir", _cfg.Full(_cfg.BaselineDir), "--yes",
             };
-            if (o.Transfer.All) args.Add("--all");
-            if (o.Transfer.Names.Count > 0) { args.Add("--objects"); args.Add(string.Join(",", o.Transfer.Names)); }
-            if (o.Transfer.IncludeStartValues) args.Add("--with-start-values");
-            if (!o.Transfer.IncludeCosmetic) args.Add("--no-cosmetic");
+            var t = o.For(pp.Plant.Name);
+            if (t.All) args.Add("--all");
+            if (t.Names.Count > 0) { args.Add("--objects"); args.Add(string.Join(",", t.Names)); }
+            if (t.IncludeStartValues) args.Add("--with-start-values");
+            if (!t.IncludeCosmetic) args.Add("--no-cosmetic");
             if (!string.IsNullOrWhiteSpace(_cfg.Rules)) { args.Add("--rules"); args.Add(_cfg.Full(_cfg.Rules!)); }
             var exportDir = _cfg.ExportDirFor(pp.Plant);
             jobs.Add(new Job

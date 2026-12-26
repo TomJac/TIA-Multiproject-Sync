@@ -341,6 +341,26 @@ public class BatchTests : IDisposable
     }
 
     [Fact]
+    public void PlanAndApply_PerPlantObjectSelection()
+    {
+        var cfg = Config();
+        var fake = new FakeExporter();
+        var runner = Runner(cfg, fake);
+        var exports = runner.ExportAll(new BatchExportOptions());
+        var options = new BatchApplyOptions
+        {
+            NamesByPlant = new Dictionary<string, List<string>> { ["L1"] = new() { "DB_Parameter" }, ["Kopie"] = new() { "FB_Motor" } },
+        };
+        var plans = runner.PlanAll(exports, new CompareRules(), options);
+        Assert.Equal(new[] { "DB_Parameter" }, plans.Single(p => p.Plant.Name == "L1").Plan!.Items.Select(i => i.Name));
+        Assert.Equal(new[] { "FB_Motor" }, plans.Single(p => p.Plant.Name == "Kopie").Plan!.Items.Select(i => i.Name));
+        runner.ApplyAll(plans, options);
+        var applies = fake.Calls.Where(c => c[0] == "apply").ToList();
+        Assert.Contains(applies, a => a.Contains("DB_Parameter") && a[Array.IndexOf(a, "--project") + 1].EndsWith("L1.ap20"));
+        Assert.Contains(applies, a => a.Contains("FB_Motor") && a[Array.IndexOf(a, "--project") + 1].EndsWith("Kopie.ap20"));
+    }
+
+    [Fact]
     public void Plan_HoldsBackPlantsWithLocalChanges_UnlessAllowed()
     {
         var cfg = Config();

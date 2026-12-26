@@ -48,7 +48,7 @@ public class MainWindowTests
         vm.SelectedTab = 1;
 
         Assert.Equal(new[] { "L1", "L1_Test", "L2" }, vm.Columns.Select(c => c.Name));
-        Assert.All(vm.Columns, c => Assert.True(c.Apply));
+        Assert.All(vm.Columns, c => Assert.False(c.Apply));
         var db = vm.Rows.Single(r => r.Name == "DB_Parameter");
         Assert.Equal(DiffStatus.Different, db.Cells[0].Result!.Status);
         Assert.True(vm.Rows.All(r => r.NeedsAttention || r.Cells.Any(c => c.Result?.Status is DiffStatus.Cosmetic or DiffStatus.StartValuesOnly)));
@@ -73,17 +73,32 @@ public class MainWindowTests
         Assert.True(vm.Rows.Count > shown);
 
         vm.SelectDifferentCommand.Execute(null);
-        var selected = vm.Rows.Where(r => r.Selected).Select(r => r.Name).ToList();
+        var selected = vm.Rows.Where(r => r.Selected != false).Select(r => r.Name).ToList();
         Assert.Contains("DB_Parameter", selected);
         Assert.Contains("FB_Motor", selected);
         Assert.DoesNotContain("a", selected); // nur in der Anlage: wird nie übernommen
-        Assert.Contains("zur Übernahme ausgewählt", vm.MatrixSummary);
+        Assert.Contains("Übernahme(n) ausgewählt", vm.MatrixSummary);
 
-        // Auswahl bleibt nach erneutem Vergleich erhalten
-        vm.Columns[2].Apply = false;
+        // Einzelne Zelle abwählen: Zeile wird "teilweise", nur diese Anlage fällt weg
+        var fb = vm.Rows.Single(r => r.Name == "FB_Motor");
+        Assert.True(fb.Selected);
+        fb.Cells.Single(c => c.Plant == "L2").Selected = false;
+        Assert.Null(fb.Selected);
+        Assert.False(vm.Columns.Single(c => c.Name == "L2").Apply); // FC_ScaleAnalog (kosmetisch) war nicht gewählt
+
+        // Spalte L2 komplett ab, Auswahl bleibt nach erneutem Vergleich erhalten
+        vm.Columns.Single(c => c.Name == "L2").Apply = false;
         vm.ShowMatrix(RealComparison());
-        Assert.Contains(vm.Rows, r => r.Name == "DB_Parameter" && r.Selected);
-        Assert.False(vm.Columns.Single(c => c.Name == "L2").Apply);
+        var byPlant = vm.SelectedCells().GroupBy(c => c.Plant).ToDictionary(g => g.Key, g => g.Select(c => c.Row.Name).OrderBy(n => n).ToList());
+        Assert.False(byPlant.ContainsKey("L2"));
+        Assert.Equal(new[] { "DB_Parameter" }, byPlant["L1"]);
+        Assert.Equal(new[] { "FB_Motor" }, byPlant["L1_Test"]);
+
+        // Zeile anhaken wählt sie in allen Anlagen, in denen sie übernehmbar ist
+        var fb2 = vm.Rows.Single(r => r.Name == "FB_Motor");
+        fb2.Selected = true;
+        Assert.True(fb2.Cells.Single(c => c.Plant == "L2").Selected);
+        Assert.False(fb2.Cells.Single(c => c.Plant == "L1").Selected); // dort gleich
     }
 
     [AvaloniaFact]
@@ -143,11 +158,24 @@ public class ClickTests
         Assert.NotEmpty(boxes);
         var box = boxes.First(b => ((MatrixRow)b.DataContext!).Name == "FB_Motor");
         Assert.True(box.IsEnabled, "Checkbox deaktiviert");
-        var p = box.TranslatePoint(new Avalonia.Point(8, box.Bounds.Height / 2), (Avalonia.Visual)w)!.Value;
+        Click(w, box);
+        Assert.True(((MatrixRow)box.DataContext!).Selected, "Klick hat nichts ausgewählt");
+
+        // Kästchen in einer einzelnen Zelle
+        var cellBox = w.GetVisualDescendants().OfType<Avalonia.Controls.CheckBox>()
+            .First(c => c.DataContext is MatrixCell mc && mc.Row.Name == "FC_ScaleAnalog");
+        Click(w, cellBox);
+        Assert.True(((MatrixCell)cellBox.DataContext!).Selected);
+        Dispatcher.UIThread.RunJobs();
+        w.CaptureRenderedFrame()?.Save(Path.Combine(Environment.GetEnvironmentVariable("TIASYNC_SCREENSHOTS") ?? Path.GetTempPath(), "zellen.png"));
+    }
+
+    private static void Click(Avalonia.Controls.Window w, Avalonia.Controls.Control c)
+    {
+        var p = c.TranslatePoint(new Avalonia.Point(8, c.Bounds.Height / 2), (Avalonia.Visual)w)!.Value;
         w.MouseDown(p, Avalonia.Input.MouseButton.Left);
         w.MouseUp(p, Avalonia.Input.MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
-        Assert.True(((MatrixRow)box.DataContext!).Selected, "Klick hat nichts ausgewählt");
     }
 }
 

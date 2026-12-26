@@ -155,7 +155,7 @@ In VS Code: *Terminal → Aufgabe ausführen → Oberfläche starten* oder `F5` 
 - **Vergleichen** exportiert Master und Anlagen (mit Cache) und zeigt die Matrix: Zeilen = Objekte, Spalten = Anlagen,
   farbig wie im Excel-Bericht. Ein Klick auf eine Zelle zeigt rechts den Zeilenvergleich. ⚠ heißt: seit der letzten
   Übernahme in der Anlage lokal geändert. Der Excel-Bericht wird bei jedem Vergleich mit geschrieben.
-- **Übernahme:** links die Objekte ankreuzen (oder *Abweichende auswählen*), oben die Anlagen. *Probelauf* zeigt den Plan,
+- **Übernahme:** jede Zelle (Objekt × Anlage) hat ein eigenes Kästchen. Das Kästchen links in der Zeile wählt das Objekt in allen Anlagen, das im Spaltenkopf alle Unterschiede einer Anlage; *Abweichende auswählen* wählt alle abweichenden und fehlenden Objekte. Jede Anlage bekommt genau ihre angekreuzten Objekte. *Probelauf* zeigt den Plan,
   *Übernehmen…* zeigt ihn noch einmal und fragt nach. Danach wird automatisch neu verglichen.
 
 Die Oberfläche ist mit Avalonia gebaut (XAML wie WPF). Sie baut mit dem normalen dotnet-SDK und läuft unter Windows
